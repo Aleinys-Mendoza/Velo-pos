@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Productos{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Catálogo de Productos</h1>
+        <p class="page-subtitle">Gestione el catálogo global de productos de la empresa.</p>
+    </div>
+    
+    <div style="display: flex; gap: 12px;">
+        <a href="{% url 'category_list' %}" class="btn btn-secondary">
+            Ver Categorías
+        </a>
+        <a href="{% url 'product_create' %}" class="btn btn-primary">
+            + Nuevo Producto
+        </a>
+    </div>
+</div>
+
+<!-- Filters Bar -->
+<div class="card" style="padding: 16px; margin-bottom: 24px;">
+    <form method="get" style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center;">
+        <div style="flex: 1; min-width: 200px;">
+            <input type="text" name="q" value="{{ query|default:'' }}" class="form-control" placeholder="Buscar por código, código de barras, nombre...">
+        </div>
+        
+        <div style="width: 200px;">
+            <select name="category" class="form-control">
+                <option value="">Todas las Categorías</option>
+                {% for category in categories %}
+                    <option value="{{ category.id }}" {% if current_category == category.id|stringformat:"i" %}selected{% endif %}>{{ category.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <div>
+            <button type="submit" class="btn btn-secondary">Filtrar</button>
+        </div>
+    </form>
+</div>
+
+<!-- Table Card -->
+<div class="card" style="padding: 0; overflow: hidden;">
+    <div class="table-container">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Código</th>
+                    <th>Nombre</th>
+                    <th>Categoría</th>
+                    <th>Precio Compra</th>
+                    <th>Precio Venta</th>
+                    <th>Stock por Sucursal</th>
+                    <th>Estado</th>
+                    <th style="text-align: right;">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for product in products %}
+                <tr>
+                    <td><strong>{{ product.code }}</strong><br><span style="font-size: 11px; color: var(--text-muted);">{{ product.barcode|default:"Sin CB" }}</span></td>
+                    <td>
+                        <strong>{{ product.name }}</strong><br>
+                        <span style="font-size: 12px; color: var(--text-muted);">{{ product.brand|default:"Sin Marca" }}</span>
+                    </td>
+                    <td>{{ product.category.name|default:"General" }}</td>
+                    <td>${{ product.purchase_price }}</td>
+                    <td><strong>${{ product.sale_price }}</strong></td>
+                    <td>
+                        <div style="display: flex; flex-direction: column; gap: 4px; font-size: 12px;">
+                            {% for stock in product.stocks.all %}
+                                <span>{{ stock.branch.name }}: 
+                                    <strong {% if stock.stock <= stock.min_stock %}style="color: var(--color-danger);"{% endif %}>
+                                        {{ stock.stock }}
+                                    </strong> 
+                                    <span style="font-size: 10px; color: var(--text-muted);">(Mín: {{ stock.min_stock }})</span>
+                                </span>
+                            {% empty %}
+                                <span style="color: var(--color-warning);">Sin stock registrado</span>
+                            {% endfor %}
+                        </div>
+                    </td>
+                    <td>
+                        {% if product.is_active %}
+                            <span class="status-badge success">Activo</span>
+                        {% else %}
+                            <span class="status-badge danger">Inactivo</span>
+                        {% endif %}
+                    </td>
+                    <td style="text-align: right; white-space: nowrap;">
+                        <a href="{% url 'product_edit' product.id %}" class="btn btn-secondary" style="padding: 6px 12px; font-size: 12px; margin-right: 4px;">
+                            Editar
+                        </a>
+                        
+                        <form action="{% url 'product_toggle' product.id %}" method="post" style="display: inline-block;">
+                            {% csrf_token %}
+                            {% if product.is_active %}
+                                <button type="submit" class="btn btn-danger" style="padding: 6px 12px; font-size: 12px;">
+                                    Desactivar
+                                </button>
+                            {% else %}
+                                <button type="submit" class="btn btn-success" style="padding: 6px 12px; font-size: 12px;">
+                                    Activar
+                                </button>
+                            {% endif %}
+                        </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" style="text-align: center; padding: 40px; color: var(--text-muted);">
+                        No hay productos registrados en el catálogo.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,158 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Historial de Ventas{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Historial de Ventas</h1>
+        <p class="page-subtitle">Consulta y filtra todas las transacciones registradas.</p>
+    </div>
+    <a href="{% url 'pos' %}" class="btn btn-primary">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px"><path d="M12 5v14M5 12h14"/></svg>
+        Nueva Venta
+    </a>
+</div>
+
+<!-- Stats Row -->
+<div class="summary-grid">
+    <div class="summary-card">
+        <div class="summary-card-icon primary">
+            <svg viewBox="0 0 20 23"><path d="M7 11c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49c.08-.14.12-.31.12-.48 0-.55-.45-1-1-1H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg>
+        </div>
+        <div class="summary-card-info">
+            <span class="summary-card-label">Ventas Filtradas</span>
+            <span class="summary-card-value">{{ total_sales }}</span>
+        </div>
+    </div>
+    <div class="summary-card">
+        <div class="summary-card-icon success">
+            <svg viewBox="0 0 20 23"><path d="M7 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z"/></svg>
+        </div>
+        <div class="summary-card-info">
+            <span class="summary-card-label">Ingresos Totales</span>
+            <span class="summary-card-value">${{ total_revenue|floatformat:0 }}</span>
+        </div>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card" style="margin-bottom: 24px;">
+    <h2 class="card-title">Filtros de Búsqueda</h2>
+    <form method="GET" action="{% url 'sale_list' %}">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; align-items: end;">
+            <div class="form-group" style="margin:0">
+                <label class="form-label">Desde</label>
+                <input type="date" name="start_date" value="{{ start_date }}" class="form-control">
+            </div>
+            <div class="form-group" style="margin:0">
+                <label class="form-label">Hasta</label>
+                <input type="date" name="end_date" value="{{ end_date }}" class="form-control">
+            </div>
+            <div class="form-group" style="margin:0">
+                <label class="form-label">Buscar</label>
+                <input type="text" name="q" value="{{ search_q }}" placeholder="Cliente, usuario, #venta..." class="form-control">
+            </div>
+            <div class="form-group" style="margin:0">
+                <label class="form-label">Método de Pago</label>
+                <select name="payment_method" class="form-control">
+                    <option value="">Todos</option>
+                    {% for val, label in payment_method_choices %}
+                        <option value="{{ val }}" {% if val == payment_filter %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% if branches|length > 1 %}
+            <div class="form-group" style="margin:0">
+                <label class="form-label">Sucursal</label>
+                <select name="branch" class="form-control">
+                    <option value="">Todas</option>
+                    {% for b in branches %}
+                        <option value="{{ b.id }}" {% if b.id|stringformat:"s" == branch_filter %}selected{% endif %}>{{ b.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+            <div style="display: flex; gap: 8px;">
+                <button type="submit" class="btn btn-primary" style="flex:1">Filtrar</button>
+                <a href="{% url 'sale_list' %}" class="btn btn-secondary">Limpiar</a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Sales Table -->
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <h2 class="card-title" style="margin:0">Transacciones ({{ page_obj.paginator.count }})</h2>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>#Venta</th>
+                    <th>Fecha y Hora</th>
+                    <th>Cliente</th>
+                    <th>Vendedor</th>
+                    <th>Sucursal</th>
+                    <th>Subtotal</th>
+                    <th>IVA</th>
+                    <th>Total</th>
+                    <th>Pago</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for sale in page_obj %}
+                <tr>
+                    <td><strong>#{{ sale.id }}</strong></td>
+                    <td>{{ sale.created_at|date:"d/m/Y H:i" }}</td>
+                    <td>{{ sale.customer.name|default:"—" }}</td>
+                    <td>{{ sale.user.get_full_name|default:sale.user.username|default:"—" }}</td>
+                    <td>{{ sale.branch.name }}</td>
+                    <td>${{ sale.subtotal|floatformat:0 }}</td>
+                    <td>${{ sale.tax_amount|floatformat:0 }}</td>
+                    <td><strong>${{ sale.total|floatformat:0 }}</strong></td>
+                    <td>
+                        {% for payment in sale.payments.all %}
+                            <span class="status-badge {% if payment.payment_method == 'CASH' %}success{% elif payment.payment_method == 'CARD' %}primary{% elif payment.payment_method == 'TRANSFER' %}warning{% else %}info{% endif %}" style="font-size: 11px;">
+                                {{ payment.get_payment_method_display }}
+                            </span>
+                        {% empty %}—{% endfor %}
+                    </td>
+                    <td>
+                        <a href="{% url 'sale_detail' sale.id %}" class="btn btn-secondary" style="padding: 4px 10px; font-size: 12px;">Ver</a>
+                        <a href="{% url 'invoice' sale.id %}" class="btn btn-primary" style="padding: 4px 10px; font-size: 12px;" target="_blank">Ticket</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="10" style="text-align: center; padding: 32px; color: var(--text-muted);">
+                        No se encontraron ventas con los filtros aplicados.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+    <div style="display: flex; justify-content: center; gap: 8px; margin-top: 24px; flex-wrap: wrap;">
+        {% if page_obj.has_previous %}
+            <a href="?page={{ page_obj.previous_page_number }}&start_date={{ start_date }}&end_date={{ end_date }}&q={{ search_q }}&payment_method={{ payment_filter }}&branch={{ branch_filter }}" class="btn btn-secondary" style="padding: 6px 14px;">← Anterior</a>
+        {% endif %}
+        
+        <span style="display:flex; align-items:center; padding: 0 16px; font-size: 14px; color: var(--text-muted);">
+            Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}
+        </span>
+        
+        {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}&start_date={{ start_date }}&end_date={{ end_date }}&q={{ search_q }}&payment_method={{ payment_filter }}&branch={{ branch_filter }}" class="btn btn-secondary" style="padding: 6px 14px;">Siguiente →</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

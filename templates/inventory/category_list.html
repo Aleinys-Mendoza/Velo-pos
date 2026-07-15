@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Categorías {% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Categorías de Productos</h1>
+        <p class="page-subtitle">Organice el catálogo de productos por categorías.</p>
+    </div>
+    
+    <div>
+        <a href="{% url 'product_list' %}" class="btn btn-secondary">
+            Volver a Productos
+        </a>
+    </div>
+</div>
+
+<div class="form-grid">
+    <!-- List Column -->
+    <div class="card" style="grid-column: span 2; padding: 0; overflow: hidden;">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Nombre</th>
+                    <th>Descripción</th>
+                    <th>Estado</th>
+                    <th style="text-align: right;">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for category in categories %}
+                <tr>
+                    <td><strong>{{ category.name }}</strong></td>
+                    <td>{{ category.description|default:"Sin descripción" }}</td>
+                    <td>
+                        {% if category.is_active %}
+                            <span class="status-badge success">Activa</span>
+                        {% else %}
+                            <span class="status-badge danger">Inactiva</span>
+                        {% endif %}
+                    </td>
+                    <td style="text-align: right;">
+                        <form action="{% url 'category_toggle' category.id %}" method="post" style="display: inline-block;">
+                            {% csrf_token %}
+                            {% if category.is_active %}
+                                <button type="submit" class="btn btn-danger" style="padding: 6px 12px; font-size: 12px;">
+                                    Desactivar
+                                </button>
+                            {% else %}
+                                <button type="submit" class="btn btn-success" style="padding: 6px 12px; font-size: 12px;">
+                                    Activar
+                                </button>
+                            {% endif %}
+                        </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" style="text-align: center; padding: 20px; color: var(--text-muted);">No hay categorías registradas.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Create Sidebar Card -->
+    <div class="card">
+        <h2 class="card-title">Registrar Nueva Categoría</h2>
+        <form method="post" action="{% url 'category_create' %}">
+            {% csrf_token %}
+            <div class="form-group">
+                <label for="cat_name" class="form-label">Nombre de Categoría *</label>
+                <input type="text" name="name" id="cat_name" class="form-control" required placeholder="Ej: Bebidas, Abarrotes...">
+            </div>
+            
+            <div class="form-group">
+                <label for="cat_desc" class="form-label">Descripción</label>
+                <textarea name="description" id="cat_desc" class="form-control" rows="3" placeholder="Opcional"></textarea>
+            </div>
+            
+            <button type="submit" class="btn btn-primary" style="width: 100%;">Crear Categoría</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

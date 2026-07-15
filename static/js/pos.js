@@ -1,0 +1,367 @@
+/**
+ * Point of Sale (POS) Client Controller
+ */
+document.addEventListener('DOMContentLoaded', () => {
+    // Check if we are on the POS screen
+    const posContainer = document.querySelector('.pos-layout');
+    if (!posContainer) return;
+
+    // State Variables
+    let products = [];
+    let cart = [];
+    let activeCategory = 'all';
+    let searchQuery = '';
+
+    // DOM Elements
+    const searchInput = document.getElementById('posSearch');
+    const categoryTabs = document.querySelectorAll('.pos-category-tab');
+    const productsGrid = document.getElementById('productsGrid');
+    const cartList = document.getElementById('cartList');
+    const cartCount = document.getElementById('cartCount');
+    const subtotalEl = document.getElementById('posSubtotal');
+    const discountEl = document.getElementById('posDiscount');
+    const taxEl = document.getElementById('posTax');
+    const totalEl = document.getElementById('posTotal');
+    const checkoutBtn = document.getElementById('checkoutBtn');
+    const customerSelect = document.getElementById('posCustomer');
+    const discountInput = document.getElementById('posDiscountInput');
+
+    // Payment Modal Elements
+    const payTotalEl = document.getElementById('payModalTotal');
+    const payMethodSelect = document.getElementById('payMethod');
+    const amountPaidInput = document.getElementById('amountPaid');
+    const refNumInput = document.getElementById('referenceNumber');
+    const changeEl = document.getElementById('payChange');
+    const submitSaleBtn = document.getElementById('submitSaleBtn');
+
+    // Bootstrap data from JSON Script Tag
+    const productsDataEl = document.getElementById('products-json');
+    if (productsDataEl) {
+        try {
+            products = JSON.parse(productsDataEl.textContent);
+        } catch (e) {
+            console.error("Error parsing product JSON data", e);
+        }
+    }
+
+    // Initialize POS
+    renderProducts();
+    updateCartUI();
+
+    // Event Listeners: Category Filtering
+    categoryTabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            categoryTabs.forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            activeCategory = tab.dataset.category;
+            renderProducts();
+        });
+    });
+
+    // Event Listeners: Product Search
+    if (searchInput) {
+        searchInput.addEventListener('input', (e) => {
+            searchQuery = e.target.value.toLowerCase().trim();
+            renderProducts();
+        });
+    }
+
+    // Event Listeners: Discount Adjustment
+    if (discountInput) {
+        discountInput.addEventListener('input', () => {
+            updateCartUI();
+        });
+    }
+
+    // Helper: Render product grid matching current filters
+    function renderProducts() {
+        productsGrid.innerHTML = '';
+        const filtered = products.filter(p => {
+            const matchesCategory = (activeCategory === 'all' || p.category_id == activeCategory);
+            const matchesSearch = (p.name.toLowerCase().includes(searchQuery) || p.code.toLowerCase().includes(searchQuery) || (p.barcode && p.barcode.includes(searchQuery)));
+            return matchesCategory && matchesSearch ;
+        });
+
+        if (filtered.length === 0) {
+            productsGrid.innerHTML = `<div style="grid-column: 1/-1; text-align: center; padding: 40px; color: var(--text-muted);">No se encontraron productos.</div>`;
+            return;
+        }
+
+        filtered.forEach(product => {
+            const card = document.createElement('div');
+            card.className = 'pos-product-card';
+            card.dataset.id = product.id;
+
+            const isLowStock = product.stock <= product.min_stock;
+            const stockClass = isLowStock ? 'pos-product-stock low-stock' : 'pos-product-stock';
+            
+            // Format currency in COP or typical local currency (we'll format simply with $)
+            const priceFormatted = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(product.sale_price);
+
+            card.innerHTML = `
+                <div class="pos-product-image">
+                    ${product.image_url ? `<img src="${product.image_url}" alt="${product.name}">` : `
+                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color: var(--text-muted); opacity: 0.5;">
+
+                        </svg>
+                    `}
+                </div>
+                <div class="pos-product-info">
+                    <div class="pos-product-name" title="${product.name}">${product.name}</div>
+                    <div class="pos-product-code">${product.code}</div>
+                    <div class="pos-product-footer">
+                        <span class="pos-product-price">${priceFormatted}</span>
+                        <span class="${stockClass}">Stock: ${product.stock}</span>
+                    </div>
+                </div>
+            `;
+
+            card.addEventListener('click', () => {
+                addToCart(product);
+            });
+
+            productsGrid.appendChild(card);
+        });
+    }
+
+    // Cart Operations: Add
+    function addToCart(product) {
+        if (product.stock <= 0) {
+            alert('¡Producto agotado en esta sucursal!');
+            return;
+        }
+
+        const existing = cart.find(item => item.id === product.id);
+        if (existing) {
+            if (existing.qty >= product.stock) {
+                alert('No hay más unidades disponibles en stock.');
+                return;
+            }
+            existing.qty += 1;
+        } else {
+            cart.push({
+                id: product.id,
+                name: product.name,
+                price: parseFloat(product.sale_price),
+                cost: parseFloat(product.purchase_price),
+                stock: product.stock,
+                qty: 1
+            });
+        }
+        updateCartUI();
+    }
+
+    // Cart Operations: Remove
+    window.removeFromCart = function(productId) {
+        cart = cart.filter(item => item.id !== productId);
+        updateCartUI();
+    };
+
+    // Cart Operations: Change Qty
+    window.adjustQty = function(productId, delta) {
+        const item = cart.find(item => item.id === productId);
+        if (!item) return;
+
+        const newQty = item.qty + delta;
+        if (newQty <= 0) {
+            removeFromCart(productId);
+            return;
+        }
+        if (newQty > item.stock) {
+            alert('Límite de stock disponible alcanzado.');
+            return;
+        }
+        item.qty = newQty;
+        updateCartUI();
+    };
+
+    // Helper: Compute Cart totals
+    function updateCartUI() {
+        cartList.innerHTML = '';
+        let totalItems = 0;
+        let subtotal = 0;
+
+        if (cart.length === 0) {
+            cartList.innerHTML = `<div style="text-align: center; padding: 40px 0; color: var(--text-muted); font-size: 13px;">El carrito está vacío. Agrega productos de la izquierda.</div>`;
+            checkoutBtn.disabled = true;
+            cartCount.textContent = '0';
+            subtotalEl.textContent = '$0';
+            discountEl.textContent = '-$0';
+            taxEl.textContent = '$0';
+            totalEl.textContent = '$0';
+            return;
+        }
+
+        checkoutBtn.disabled = false;
+
+        cart.forEach(item => {
+            totalItems += item.qty;
+            const itemSubtotal = item.price * item.qty;
+            subtotal += itemSubtotal;
+
+            const priceFormatted = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(item.price);
+            const subtotalFormatted = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(itemSubtotal);
+
+            const row = document.createElement('div');
+            row.className = 'pos-cart-item';
+            row.innerHTML = `
+                <div class="pos-cart-item-details">
+                    <div class="pos-cart-item-name">${item.name}</div>
+                    <div class="pos-cart-item-price">${priceFormatted}</div>
+                </div>
+                <div class="pos-cart-item-qty">
+                    <button class="pos-qty-btn" onclick="adjustQty(${item.id}, -1)">-</button>
+                    <input type="text" class="pos-qty-input" value="${item.qty}" readonly>
+                    <button class="pos-qty-btn" onclick="adjustQty(${item.id}, 1)">+</button>
+                </div>
+                <div class="pos-cart-item-subtotal">${subtotalFormatted}</div>
+                <button class="pos-cart-item-remove" onclick="removeFromCart(${item.id})">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="3 6 5 6 21 6"></polyline>
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                    </svg>
+                </button>
+            `;
+            cartList.appendChild(row);
+        });
+
+        // Totals Calculations
+        const discountPercentage = parseFloat(discountInput.value) || 0;
+        const discountAmount = subtotal * (discountPercentage / 100);
+        const taxableAmount = subtotal - discountAmount;
+        
+        // Let's assume a default tax rate of 19% (typical IVA), we can dynamically pull it or set it
+        const taxRate = 0.19; // 19%
+        const subtotalBase = taxableAmount / (1 + taxRate);
+        const taxAmount = taxableAmount - subtotalBase;
+        const grandTotal = taxableAmount;
+
+        cartCount.textContent = totalItems;
+        subtotalEl.textContent = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(subtotalBase);
+        discountEl.textContent = '-' + new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(discountAmount);
+        taxEl.textContent = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(taxAmount);
+        totalEl.textContent = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(grandTotal);
+
+        // Store totals on checkout dataset
+        checkoutBtn.dataset.subtotal = subtotalBase.toFixed(2);
+        checkoutBtn.dataset.discount = discountAmount.toFixed(2);
+        checkoutBtn.dataset.tax = taxAmount.toFixed(2);
+        checkoutBtn.dataset.total = grandTotal.toFixed(2);
+    }
+
+    // Checkout: Open Pay Modal
+    checkoutBtn.addEventListener('click', () => {
+        const grandTotalVal = parseFloat(checkoutBtn.dataset.total);
+        payTotalEl.textContent = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(grandTotalVal);
+        amountPaidInput.value = grandTotalVal.toFixed(0);
+        amountPaidInput.focus();
+        updateChange();
+        window.ModalUtil.open('paymentModal');
+    });
+
+    // Modal change dynamic calculation
+    function updateChange() {
+        const grandTotalVal = parseFloat(checkoutBtn.dataset.total) || 0;
+        const paidVal = parseFloat(amountPaidInput.value) || 0;
+        const change = paidVal - grandTotalVal;
+        
+        if (change < 0) {
+            changeEl.textContent = 'Monto insuficiente';
+            changeEl.style.color = 'var(--color-danger)';
+            submitSaleBtn.disabled = true;
+        } else {
+            changeEl.textContent = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(change);
+            changeEl.style.color = 'var(--color-success-dark)';
+            submitSaleBtn.disabled = false;
+        }
+    }
+
+    amountPaidInput.addEventListener('input', updateChange);
+    payMethodSelect.addEventListener('change', () => {
+        if (payMethodSelect.value === 'CASH') {
+            amountPaidInput.readOnly = false;
+        } else {
+            // Cards & Transfers usually pay exact amount
+            amountPaidInput.value = parseFloat(checkoutBtn.dataset.total).toFixed(0);
+            amountPaidInput.readOnly = true;
+            updateChange();
+        }
+    });
+
+    // AJAX Checkout Submission
+    submitSaleBtn.addEventListener('click', () => {
+        submitSaleBtn.disabled = true;
+        submitSaleBtn.textContent = 'Procesando...';
+
+        const checkoutData = {
+            customer_id: customerSelect.value,
+            subtotal: parseFloat(checkoutBtn.dataset.subtotal),
+            discount: parseFloat(checkoutBtn.dataset.discount),
+            tax_rate: 19.00, // 19%
+            tax_amount: parseFloat(checkoutBtn.dataset.tax),
+            total: parseFloat(checkoutBtn.dataset.total),
+            payment_method: payMethodSelect.value,
+            amount_paid: parseFloat(amountPaidInput.value),
+            reference: refNumInput.value,
+            items: cart.map(item => ({
+                id: item.id,
+                qty: item.qty,
+                price: item.price,
+                cost: item.cost
+            }))
+        };
+
+        // CSRF Token Helper
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+        const csrftoken = getCookie('csrftoken');
+
+        fetch('/sales/checkout/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrftoken
+            },
+            body: JSON.stringify(checkoutData)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Clear cart
+                cart = [];
+                updateCartUI();
+                window.ModalUtil.close('paymentModal');
+                
+                // Show printable ticket link or open invoice printing page
+                if (confirm('¡Venta realizada con éxito! ¿Deseas imprimir el comprobante?')) {
+                    window.open(`/sales/invoice/${data.sale_id}/`, '_blank', 'width=400,height=600');
+                }
+                
+                // Reload page or reset search
+                location.reload();
+            } else {
+                alert('Error al realizar la venta: ' + data.error);
+                submitSaleBtn.disabled = false;
+                submitSaleBtn.textContent = 'Confirmar Pago';
+            }
+        })
+        .catch(error => {
+            console.error('Checkout error:', error);
+            alert('Ocurrió un error en el servidor al procesar el checkout.');
+            submitSaleBtn.disabled = false;
+            submitSaleBtn.textContent = 'Confirmar Pago';
+        });
+    });
+});

@@ -1,0 +1,179 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}VelosPOS{% endblock %}</title>
+    
+    <!-- Google Fonts Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- CSS styles -->
+    <link rel="stylesheet" href="{% static 'css/base.css' %}">
+    <link rel="stylesheet" href="{% static 'css/forms.css' %}">
+    <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <div class="app-container">
+        
+        <!-- Sidebar Navigation -->
+        <aside class="app-sidebar" id="appSidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo-icon">V</div>
+                <span class="sidebar-title">VelosPOS</span>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <!-- Dashboard -->
+                <a href="{% url 'dashboard' %}" class="nav-item {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+                    <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+                    <span>Dashboard</span>
+                </a>
+                
+                <!-- Punto de Venta (POS) -->
+                <a href="{% url 'pos' %}" class="nav-item {% if request.resolver_match.url_name == 'pos' %}active{% endif %}">
+                    <svg viewBox="0 0 24 24"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49c.08-.14.12-.31.12-.48 0-.55-.45-1-1-1H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg>
+                    <span>Punto de Venta</span>
+                </a>
+
+                <!-- Historial de Ventas -->
+                <a href="{% url 'sale_list' %}" class="nav-item {% if request.resolver_match.url_name == 'sale_list' or request.resolver_match.url_name == 'sale_detail' %}active{% endif %}">
+                    <svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
+                    <span>Historial Ventas</span>
+                </a>
+
+                <!-- Clientes -->
+                <a href="{% url 'customer_list' %}" class="nav-item {% if request.resolver_match.url_name == 'customer_list' %}active{% endif %}">
+                    <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+                    <span>Clientes</span>
+                </a>
+
+                <div class="nav-divider" style="height: 1px; background: rgba(255,255,255,0.07); margin: 8px 16px;"></div>
+                
+                <!-- Inventario -->
+                <a href="{% url 'product_list' %}" class="nav-item {% if 'inventory/products' in request.path %}active{% endif %}">
+                    <svg viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm-5 12H9v-2h6v2zm0-4H9V8h6v4z"/></svg>
+                    <span>Productos</span>
+                </a>
+
+                <!-- Ajuste de Stock -->
+                <a href="{% url 'stock_adjustment' %}" class="nav-item {% if request.resolver_match.url_name == 'stock_adjustment' %}active{% endif %}">
+                    <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 3c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm7 13H5v-.23c0-.62.28-1.2.76-1.58C7.47 15.82 9.64 15 12 15s4.53.82 6.24 2.19c.48.38.76.97.76 1.58V19z"/></svg>
+                    <span>Ajuste de Stock</span>
+                </a>
+
+                <!-- Categorías -->
+                <a href="{% url 'category_list' %}" class="nav-item {% if 'inventory/categories' in request.path %}active{% endif %}">
+                    <svg viewBox="0 0 24 24"><path d="M12 2l-5.5 9h11L12 2zm0 3.84L13.93 9h-3.87L12 5.84zM17.5 13c-2.49 0-4.5 2.01-4.5 4.5S15.01 22 17.5 22s4.5-2.01 4.5-4.5-2.01-4.5-4.5-4.5zm0 7c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5zM3 21.5h8v-8H3v8zm2-6h4v4H5v-4z"/></svg>
+                    <span>Categorías</span>
+                </a>
+
+                <div class="nav-divider" style="height: 1px; background: rgba(255,255,255,0.07); margin: 8px 16px;"></div>
+
+                <!-- Compras & Proveedores -->
+                <a href="{% url 'purchase_list' %}" class="nav-item {% if 'purchases' in request.path %}active{% endif %}">
+                    <svg viewBox="0 0 24 24"><path d="M20 8h-3V4H3v12h3v4h14v-8zm-5-2v2H5V6h10zm-7 8H5v-2h3v2zm0-3H5V9h3v2zm9 7H8v-2h9v2zm3-3H8V11h12v4z"/></svg>
+                    <span>Compras</span>
+                </a>
+
+                <!-- Caja -->
+                <a href="{% url 'cash_control' %}" class="nav-item {% if 'cash' in request.path %}active{% endif %}">
+                    <svg viewBox="0 0 24 24"><path d="M21 18v1c0 1.1-.9 2-2 2H5c-1.11 0-2-.9-2-2V5c0-1.1.89-2 2-2h14c1.1 0 2 .9 2 2v1h-9c-1.11 0-2 .9-2 2v8c0 1.1.89 2 2 2h9zm-9-2h10V8H12v8zm4-2.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>
+                    <span>Caja</span>
+                </a>
+                
+                <!-- Reportes -->
+                <a href="{% url 'reports_dashboard' %}" class="nav-item {% if 'reports' in request.path %}active{% endif %}">
+                    <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/></svg>
+                    <span>Reportes</span>
+                </a>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <span>VelosPos v1.0</span>
+            </div>
+        </aside>
+        
+        <!-- Main Layout Space -->
+        <div class="app-content">
+            
+            <!-- Navbar -->
+            <header class="app-navbar">
+                <div class="navbar-left">
+                    <button class="menu-toggle" id="menuToggle">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+                    </button>
+                    {% if user.branch %}
+                        <span class="branch-indicator">Sucursal: {{ user.branch.name }}</span>
+                    {% else %}
+                        <span class="branch-indicator" style="background-color: var(--color-warning-light); color: #92400e;">Administración Central</span>
+                    {% endif %}
+
+                    {% if active_session %}
+                        <span class="status-badge success" style="margin-left: 12px; font-size: 11px;">✓ Caja: {{ active_session.cash_register.name }}</span>
+                    {% else %}
+                        <span class="status-badge danger" style="margin-left: 12px; font-size: 11px;">✕ Caja Cerrada</span>
+                    {% endif %}
+                </div>
+                
+                <div class="navbar-right">
+                    <div class="user-profile-menu">
+                        <a href="{% url 'profile' %}" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit;">
+                            <div class="user-avatar">
+                                {{ user.username|slice:":1"|upper }}
+                            </div>
+                            <div class="user-info">
+                                <span class="user-name">{{ user.get_full_name|default:user.username }}</span>
+                                <span class="user-role">{{ user.role.name|default:"Super Administrador" }}</span>
+                            </div>
+                        </a>
+                        
+                        <a href="{% url 'login' %}" style="margin-left: 16px; color: var(--text-muted); display: flex;" title="Cerrar Sesión">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                        </a>
+                    </div>
+                </div>
+            </header>
+            
+            <!-- Body Container -->
+            <main class="main-body">
+                <!-- Demo Banner -->
+                {% if demo_company %}
+                    {% if demo_is_expired %}
+                        <div style="background:#dc2626;color:#fff;padding:12px 20px;border-radius:8px;margin-bottom:16px;display:flex;align-items:center;gap:10px;">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                            <span><strong>MODO DEMO EXPIRADO</strong> — Empresa: {{ demo_company.name }} — Contacte al proveedor para continuar.</span>
+                        </div>
+                    {% else %}
+                        <div style="background:#f59e0b;color:#78350f;padding:12px 20px;border-radius:8px;margin-bottom:16px;display:flex;align-items:center;gap:10px;">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                            <span><strong>MODO DEMO</strong> — Empresa: {{ demo_company.name }} — Expira el: {{ demo_company.demo_expires_at|date:"d/m/Y" }} — Quedan {{ demo_days_left }} día{{ demo_days_left|pluralize }}</span>
+                        </div>
+                    {% endif %}
+                {% endif %}
+
+                <!-- Django Flash Messages -->
+                {% if messages %}
+                    <div class="messages-container">
+                        {% for message in messages %}
+                            <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %}">
+                                <span>{{ message }}</span>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+                
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+    
+    <!-- General Script -->
+    <script src="{% static 'js/main.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

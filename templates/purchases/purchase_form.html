@@ -1,0 +1,234 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Registrar Compra {% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Registrar Ingreso de Compra</h1>
+        <p class="page-subtitle">Ingrese los productos adquiridos. El stock se sumará en la sucursal seleccionada y los precios de compra (costos) se actualizarán.</p>
+    </div>
+    
+    <div>
+        <a href="{% url 'purchase_list' %}" class="btn btn-secondary">
+            Cancelar y Volver
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <form method="post" id="purchaseForm">
+        {% csrf_token %}
+        
+        <!-- Header Info -->
+        <div class="form-grid" style="margin-bottom: 24px;">
+            <div class="form-group">
+                <label for="branch_select" class="form-label">Sucursal de Destino *</label>
+                <select name="branch" id="branch_select" class="form-control" required>
+                    {% for branch in branches %}
+                        <option value="{{ branch.id }}" {% if user.branch_id == branch.id %}selected{% endif %}>{{ branch.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="supplier_select" class="form-label">Proveedor *</label>
+                <select name="supplier" id="supplier_select" class="form-control" required>
+                    <option value="">Seleccione el proveedor...</option>
+                    {% for supplier in suppliers %}
+                        <option value="{{ supplier.id }}">{{ supplier.name }} (NIT: {{ supplier.tax_id }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <!-- Interactive Products Selector -->
+        <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border-color);">
+            Detalle de Productos Comprados
+        </h3>
+        
+        <!-- Add Product Row Helper -->
+        <div style="display: flex; gap: 12px; margin-bottom: 20px; align-items: flex-end; background-color: var(--color-bg); padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+            <div style="flex: 2;">
+                <label class="form-label">Seleccionar Producto</label>
+                <select id="addProductSelector" class="form-control">
+                    <option value="">Buscar producto...</option>
+                    {% for product in products %}
+                        <option value="{{ product.id }}" data-code="{{ product.code }}" data-cost="{{ product.purchase_price }}">{{ product.name }} (Cód: {{ product.code }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div style="width: 120px;">
+                <label class="form-label">Cantidad</label>
+                <input type="number" id="addProductQty" class="form-control" value="1" min="1">
+            </div>
+
+            <div style="width: 150px;">
+                <label class="form-label">Costo Unitario ($)</label>
+                <input type="number" step="0.01" id="addProductCost" class="form-control" placeholder="0.00">
+            </div>
+
+            <div>
+                <button type="button" id="addRowBtn" class="btn btn-primary" style="padding: 10px 20px;">Agregar</button>
+            </div>
+        </div>
+
+        <!-- Details Table -->
+        <div class="table-container" style="margin-bottom: 24px;">
+            <table class="data-table" id="purchaseTable">
+                <thead>
+                    <tr>
+                        <th>Código</th>
+                        <th>Producto</th>
+                        <th style="width: 120px; text-align: center;">Cantidad</th>
+                        <th style="width: 160px; text-align: right;">Costo Unitario</th>
+                        <th style="width: 160px; text-align: right;">Subtotal</th>
+                        <th style="width: 80px; text-align: center;">Acción</th>
+                    </tr>
+                </thead>
+                <tbody id="purchaseDetailsBody">
+                    <!-- Dynamic Rows go here -->
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="4" style="text-align: right; font-weight: 700; font-size: 15px;">TOTAL COMPRA:</td>
+                        <td style="text-align: right; font-weight: 800; font-size: 18px; color: var(--color-danger-dark);" id="purchaseTotalLabel">$0</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+
+        <button type="submit" class="btn btn-success" style="float: right; padding: 12px 32px;">
+            Confirmar e Ingresar Compra
+        </button>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const addSelector = document.getElementById('addProductSelector');
+    const addQty = document.getElementById('addProductQty');
+    const addCost = document.getElementById('addProductCost');
+    const addRowBtn = document.getElementById('addRowBtn');
+    const detailsBody = document.getElementById('purchaseDetailsBody');
+    const totalLabel = document.getElementById('purchaseTotalLabel');
+    const form = document.getElementById('purchaseForm');
+
+    let items = [];
+
+    // When product changes, auto-fill cost input
+    addSelector.addEventListener('change', () => {
+        const option = addSelector.options[addSelector.selectedIndex];
+        if (option && option.value) {
+            const cost = option.dataset.cost;
+            addCost.value = parseFloat(cost).toFixed(2);
+        } else {
+            addCost.value = '';
+        }
+    });
+
+    // Add Row
+    addRowBtn.addEventListener('click', () => {
+        const prodId = addSelector.value;
+        const option = addSelector.options[addSelector.selectedIndex];
+        
+        if (!prodId) {
+            alert('Por favor seleccione un producto.');
+            return;
+        }
+
+        const qty = parseInt(addQty.value) || 0;
+        const cost = parseFloat(addCost.value) || 0;
+
+        if (qty <= 0) {
+            alert('La cantidad debe ser mayor que 0.');
+            return;
+        }
+
+        // Check if product already added
+        const existing = items.find(item => item.id === prodId);
+        if (existing) {
+            existing.qty += qty;
+            existing.cost = cost; // update to newest cost
+        } else {
+            items.push({
+                id: prodId,
+                name: option.text,
+                code: option.dataset.code,
+                qty: qty,
+                cost: cost
+            });
+        }
+
+        // Reset inputs
+        addSelector.value = '';
+        addQty.value = '1';
+        addCost.value = '';
+
+        renderTable();
+    });
+
+    // Remove item
+    window.removePurchaseRow = function(prodId) {
+        items = items.filter(item => item.id !== String(prodId));
+        renderTable();
+    };
+
+    // Render Table
+    function renderTable() {
+        detailsBody.innerHTML = '';
+        let grandTotal = 0;
+
+        if (items.length === 0) {
+            detailsBody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 20px;">No se han agregado productos a la compra.</td></tr>`;
+            totalLabel.textContent = '$0';
+            return;
+        }
+
+        items.forEach(item => {
+            const subtotal = item.qty * item.cost;
+            grandTotal += subtotal;
+
+            const subtotalFormatted = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(subtotal);
+            const costFormatted = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(item.cost);
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td><strong>${item.code}</strong></td>
+                <td>${item.name}</td>
+                <td style="text-align: center;">
+                    <input type="hidden" name="product_id[]" value="${item.id}">
+                    <input type="hidden" name="quantity[]" value="${item.qty}">
+                    <input type="hidden" name="cost[]" value="${item.cost}">
+                    <strong>${item.qty}</strong>
+                </td>
+                <td style="text-align: right;">${costFormatted}</td>
+                <td style="text-align: right; font-weight: 700;">${subtotalFormatted}</td>
+                <td style="text-align: center;">
+                    <button type="button" class="btn btn-danger" style="padding: 4px 8px; font-size: 11px;" onclick="removePurchaseRow('${item.id}')">Eliminar</button>
+                </td>
+            `;
+            detailsBody.appendChild(tr);
+        });
+
+        totalLabel.textContent = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(grandTotal);
+    }
+
+    // Initial render
+    renderTable();
+
+    // Prevent submitting empty list
+    form.addEventListener('submit', (e) => {
+        if (items.length === 0) {
+            e.preventDefault();
+            alert('Debe agregar al menos un producto a la compra.');
+        }
+    });
+});
+</script>
+{% endblock %}

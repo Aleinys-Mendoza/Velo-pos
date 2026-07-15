@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Bienvenido de nuevo, {{ user.first_name|default:user.username }}</h1>
+        <p class="page-subtitle">Aquí está el resumen del negocio para el día de hoy.</p>
+    </div>
+    
+    <div>
+        {% if active_session %}
+            <a href="{% url 'pos' %}" class="btn btn-primary">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 4px;"><path d="M12 5v14M5 12h14"/></svg>
+                Nueva Venta (POS)
+            </a>
+        {% else %}
+            <a href="{% url 'cash_control' %}" class="btn btn-success">
+                Abrir Caja para Vender
+            </a>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Resumen Cards -->
+<div class="summary-grid">
+    <!-- Ventas Realizadas -->
+    <div class="summary-card">
+        <div class="summary-card-icon primary">
+            <svg viewBox="0 0 24 24"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49c.08-.14.12-.31.12-.48 0-.55-.45-1-1-1H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg>
+        </div>
+        <div class="summary-card-info">
+            <span class="summary-card-label">Ventas del Día</span>
+            <span class="summary-card-value">{{ today_sales_count }}</span>
+        </div>
+    </div>
+
+    <!-- Ingresos del Día -->
+    <div class="summary-card">
+        <div class="summary-card-icon success">
+            <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H7c0-2.76 2.24-5 5-5s5 2.24 5 5c0 1.04-.42 1.99-1.07 2.75z"/></svg>
+        </div>
+        <div class="summary-card-info">
+            <span class="summary-card-label">Ingresos Diarios</span>
+            <span class="summary-card-value">${{ today_revenue }}</span>
+        </div>
+    </div>
+
+    <!-- Productos con Bajo Stock -->
+    <div class="summary-card">
+        <div class="summary-card-icon danger">
+            <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+        </div>
+        <div class="summary-card-info">
+            <span class="summary-card-label">Bajo Stock</span>
+            <span class="summary-card-value">{{ low_stock_count }}</span>
+        </div>
+    </div>
+
+    <!-- Margen Estimado del Día -->
+    <div class="summary-card">
+        <div class="summary-card-icon warning">
+            <svg viewBox="0 0 24 24"><path d="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z"/></svg>
+        </div>
+        <div class="summary-card-info">
+            <span class="summary-card-label">Ganancia del Día</span>
+            <span class="summary-card-value">${{ today_profit }}</span>
+        </div>
+    </div>
+</div>
+
+<div class="dashboard-grid">
+    <!-- Gráfica de Ventas (Bar Chart) -->
+    <div class="card">
+        <h2 class="card-title">Ventas de la Última Semana</h2>
+        <div class="chart-container">
+            {% for day in weekly_sales %}
+                <div class="chart-bar-wrapper">
+                    <div class="chart-bar" style="height: {{ day.percentage }}%;">
+                        <div class="chart-bar-tooltip">${{ day.total }}</div>
+                    </div>
+                    <span class="chart-bar-label">{{ day.label }}</span>
+                </div>
+            {% empty %}
+                <div style="align-self: center; color: var(--text-muted);">Sin datos de ventas esta semana.</div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Alertas de Stock -->
+    <div class="card">
+        <h2 class="card-title">Alertas de Inventario</h2>
+        <div class="stock-alert-list">
+            {% for item in low_stock_items %}
+                <div class="stock-alert-item">
+                    <div>
+                        <span class="stock-alert-name">{{ item.product.name }}</span>
+                        <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">Sucursal: {{ item.branch.name }}</div>
+                    </div>
+                    <span class="stock-alert-qty">{{ item.stock }} un.</span>
+                </div>
+            {% empty %}
+                <div style="text-align: center; padding: 20px; color: var(--text-muted); font-size: 13px;">Todo el stock se encuentra en niveles óptimos.</div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <h2 class="card-title">Actividad Reciente en el Sistema</h2>
+    <div class="activity-list">
+        {% for log in recent_logs %}
+            <div class="activity-item">
+                <span class="activity-time">{{ log.timestamp|date:"H:i" }}</span>
+                <span class="activity-desc">
+                    <strong>{{ log.user.username }}</strong>: {{ log.action }}
+                    <span style="float: right; color: var(--text-muted); font-size: 11px;">{{ log.timestamp|date:"d M, Y" }}</span>
+                </span>
+            </div>
+        {% empty %}
+            <div style="text-align: center; padding: 20px; color: var(--text-muted); font-size: 13px;">No hay registros de actividad recientes.</div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

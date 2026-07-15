@@ -1,0 +1,193 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Ajuste de Stock - Inventario{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Ajuste de Stock</h1>
+        <p class="page-subtitle">Registra entradas, salidas y ajustes manuales de inventario.</p>
+    </div>
+    <a href="{% url 'product_list' %}" class="btn btn-secondary">← Volver a Productos</a>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 2fr; gap: 24px;">
+
+    <!-- Adjustment Form -->
+    <div class="card" style="align-self: start; position: sticky; top: 24px;">
+        <h2 class="card-title">Nuevo Ajuste</h2>
+        <form method="POST" action="{% url 'stock_adjustment' %}" id="adjustmentForm">
+            {% csrf_token %}
+
+            <div class="form-group">
+                <label class="form-label">Sucursal *</label>
+                <select name="branch_id" id="branchSelect" class="form-control" required>
+                    <option value="">— Seleccionar —</option>
+                    {% for branch in branches %}
+                    <option value="{{ branch.id }}">{{ branch.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Producto *</label>
+                <select name="product_id" id="productSelect" class="form-control" required>
+                    <option value="">— Seleccionar producto —</option>
+                    {% for product in products %}
+                    <option value="{{ product.id }}" data-name="{{ product.name }}">
+                        [{{ product.code }}] {{ product.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Current stock display -->
+            <div id="stockInfo" style="display: none; background-color: var(--color-bg); border-radius: var(--radius-md); padding: 12px 16px; margin-bottom: 16px; border: 1px solid var(--border-color);">
+                <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 4px;">Stock Actual en Sucursal</div>
+                <div id="currentStockValue" style="font-size: 24px; font-weight: 800; color: var(--color-primary);">—</div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Tipo de Movimiento *</label>
+                <select name="movement_type" id="movementType" class="form-control" required>
+                    <option value="">— Seleccionar tipo —</option>
+                    {% for val, label in movement_types %}
+                    <option value="{{ val }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Cantidad *</label>
+                <input type="number" name="quantity" class="form-control" min="1" placeholder="0" required>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Motivo / Observación</label>
+                <textarea name="reason" class="form-control" rows="3" placeholder="Razón del ajuste (opcional)..." style="resize: vertical;"></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px"><polyline points="20 6 9 17 4 12"/></svg>
+                Registrar Ajuste
+            </button>
+        </form>
+    </div>
+
+    <!-- Movements History -->
+    <div class="card">
+        <h2 class="card-title">Historial de Movimientos</h2>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Tipo</th>
+                        <th>Producto</th>
+                        <th>Sucursal</th>
+                        <th>Cantidad</th>
+                        <th>Responsable</th>
+                        <th>Motivo</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for mov in movements_page %}
+                    <tr>
+                        <td style="white-space: nowrap;">{{ mov.created_at|date:"d/m/Y H:i" }}</td>
+                        <td>
+                            {% if 'INPUT' in mov.movement_type or 'ADD' in mov.movement_type %}
+                                <span class="status-badge success" style="font-size: 11px;">{{ mov.get_movement_type_display }}</span>
+                            {% elif 'OUTPUT' in mov.movement_type or 'SUB' in mov.movement_type or 'DAMAGED' in mov.movement_type %}
+                                <span class="status-badge danger" style="font-size: 11px;">{{ mov.get_movement_type_display }}</span>
+                            {% else %}
+                                <span class="status-badge warning" style="font-size: 11px;">{{ mov.get_movement_type_display }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <strong>{{ mov.product.name }}</strong>
+                            <div style="font-size: 11px; color: var(--text-muted);">{{ mov.product.code }}</div>
+                        </td>
+                        <td>{{ mov.branch.name }}</td>
+                        <td>
+                            {% if 'INPUT' in mov.movement_type or 'ADD' in mov.movement_type %}
+                                <span style="color: var(--color-success-dark); font-weight: 700;">+{{ mov.quantity }}</span>
+                            {% else %}
+                                <span style="color: var(--color-danger); font-weight: 700;">-{{ mov.quantity }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ mov.user.get_full_name|default:mov.user.username|default:"—" }}</td>
+                        <td style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="{{ mov.reason }}">
+                            {{ mov.reason|truncatechars:40|default:"—" }}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" style="text-align: center; padding: 32px; color: var(--text-muted);">
+                            No hay movimientos de inventario registrados.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if movements_page.has_other_pages %}
+        <div style="display: flex; justify-content: center; gap: 8px; margin-top: 16px;">
+            {% if movements_page.has_previous %}
+                <a href="?page={{ movements_page.previous_page_number }}" class="btn btn-secondary" style="padding: 6px 14px;">← Anterior</a>
+            {% endif %}
+            <span style="display: flex; align-items: center; padding: 0 16px; font-size: 14px; color: var(--text-muted);">
+                Pág. {{ movements_page.number }}/{{ movements_page.paginator.num_pages }}
+            </span>
+            {% if movements_page.has_next %}
+                <a href="?page={{ movements_page.next_page_number }}" class="btn btn-secondary" style="padding: 6px 14px;">Siguiente →</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+// Real-time stock display when branch/product is selected
+const branchSelect = document.getElementById('branchSelect');
+const productSelect = document.getElementById('productSelect');
+const stockInfo = document.getElementById('stockInfo');
+const currentStockValue = document.getElementById('currentStockValue');
+
+// Stock data embedded from server-side products
+const stockData = {
+    {% for product in products %}
+        {{ product.id }}: {
+            {% for stock in product.stocks.all %}
+                {{ stock.branch.id }}: {{ stock.stock }},
+            {% endfor %}
+        },
+    {% endfor %}
+};
+
+function updateStockDisplay() {
+    const branchId = parseInt(branchSelect.value);
+    const productId = parseInt(productSelect.value);
+
+    if (branchId && productId && stockData[productId]) {
+        const stock = stockData[productId][branchId];
+        if (stock !== undefined) {
+            currentStockValue.textContent = stock + ' unidades';
+            currentStockValue.style.color = stock <= 5 ? 'var(--color-danger)' : 'var(--color-success-dark)';
+            stockInfo.style.display = 'block';
+        } else {
+            currentStockValue.textContent = '0 unidades (sin registro)';
+            currentStockValue.style.color = 'var(--color-warning)';
+            stockInfo.style.display = 'block';
+        }
+    } else {
+        stockInfo.style.display = 'none';
+    }
+}
+
+branchSelect.addEventListener('change', updateStockDisplay);
+productSelect.addEventListener('change', updateStockDisplay);
+</script>
+{% endblock %}

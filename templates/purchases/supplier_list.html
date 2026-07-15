@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Proveedores {% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Directorio de Proveedores</h1>
+        <p class="page-subtitle">Gestione el directorio de proveedores de mercancía.</p>
+    </div>
+</div>
+
+<div class="form-grid">
+    <!-- Suppliers List Column -->
+    <div class="card" style="grid-column: span 2; padding: 0; overflow: hidden;">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Nombre / Razón Social</th>
+                    <th>Documento/ID</th>
+                    <th>Contacto</th>
+                    <th>Dirección</th>
+                    <th>Estado</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for supplier in suppliers %}
+                <tr>
+                    <td><strong>{{ supplier.name }}</strong></td>
+                    <td>{{ supplier.tax_id }}</td>
+                    <td>
+                        {{ supplier.phone|default:"-" }}<br>
+                        <span style="font-size: 11px; color: var(--text-muted);">{{ supplier.email|default:"-" }}</span>
+                    </td>
+                    <td>{{ supplier.address|default:"-" }}</td>
+                    <td>
+                        {% if supplier.is_active %}
+                            <span class="status-badge success">Activo</span>
+                        {% else %}
+                            <span class="status-badge danger">Inactivo</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" style="text-align: center; padding: 20px; color: var(--text-muted);">No hay proveedores registrados.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Create Sidebar Card -->
+    <div class="card">
+        <h2 class="card-title">Registrar Proveedor</h2>
+        <form method="post">
+            {% csrf_token %}
+            
+            <div class="form-group">
+                <label for="s_name" class="form-label">Nombre </label>
+                <input type="text" name="name" id="s_name" class="form-control" required placeholder="Ej: Distribuidora Central S.A.S.">
+            </div>
+
+            <div class="form-group">
+                <label for="s_tax" class="form-label">ID Fiscal / NIT / RFC *</label>
+                <input type="text" name="tax_id" id="s_tax" class="form-control" required placeholder="Ej: 900.123.456-7">
+            </div>
+
+            <div class="form-grid" style="grid-template-columns: 1fr; gap: 0;">
+                <div class="form-group">
+                    <label for="s_phone" class="form-label">Teléfono</label>
+                    <input type="text" name="phone" id="s_phone" class="form-control" placeholder="Ej: 6013456789">
+                </div>
+                
+                <div class="form-group">
+                    <label for="s_email" class="form-label">Correo Electrónico</label>
+                    <input type="email" name="email" id="s_email" class="form-control" placeholder="Ej: info@proveedor.com">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="s_address" class="form-label">Dirección Bodega</label>
+                <textarea name="address" id="s_address" class="form-control" rows="2" placeholder="Opcional"></textarea>
+            </div>
+            
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 8px;">Guardar Proveedor</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

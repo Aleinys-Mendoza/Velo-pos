@@ -1,0 +1,175 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Punto de Venta{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/pos.css' %}">
+<style>
+    /* Custom modifications to center content */
+    .app-content {
+        overflow: hidden;
+    }
+    .main-body {
+        padding: 16px;
+        height: calc(100vh - 70px);
+        display: flex;
+        flex-direction: column;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="pos-layout">
+    
+    <!-- Products Column (Left) -->
+    <div class="pos-products-panel">
+        
+        <!-- Search and Filters -->
+        <div class="pos-search-wrapper">
+            <div class="pos-search-input">
+                <span class="pos-search-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                </span>
+                <input type="text" id="posSearch" placeholder="Buscar por nombre, código interno o código de barras...">
+            </div>
+        </div>
+
+        <!-- Categories Tabs -->
+        <div class="pos-categories-tabs">
+            <div class="pos-category-tab active" data-category="all">Todos</div>
+            {% for category in categories %}
+                <div class="pos-category-tab" data-category="{{ category.id }}">{{ category.name }}</div>
+            {% endfor %}
+        </div>
+
+        <!-- Products Grid -->
+        <div class="pos-products-grid" id="productsGrid">
+            <!-- Dynamically populated by JavaScript -->
+        </div>
+    </div>
+
+    <!-- Cart Column (Right) -->
+    <div class="pos-cart-panel">
+        <div class="pos-cart-header">
+            <div class="pos-cart-title">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
+                <span>Carrito de Ventas</span>
+            </div>
+            <span class="pos-cart-items-count" id="cartCount">0</span>
+        </div>
+
+        <!-- Scrollable items list -->
+        <div class="pos-cart-list" id="cartList">
+            <!-- Dynamically populated by JavaScript -->
+        </div>
+
+        <!-- Checkout Controls -->
+        <div class="pos-checkout-box">
+            <!-- Client selector -->
+            <div class="pos-client-selector">
+                <select id="posCustomer" class="form-control">
+                    {% for customer in customers %}
+                        <option value="{{ customer.id }}" {% if customer.name == 'Cliente General' %}selected{% endif %}>{{ customer.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Discount Input -->
+            <div class="form-group" style="margin-bottom: 8px;">
+                <label for="posDiscountInput" class="form-label" style="font-size: 11px;">Descuento Global (%)</label>
+                <input type="number" id="posDiscountInput" class="form-control" value="0" min="0" max="100" style="padding: 6px 12px; font-size: 13px;">
+            </div>
+
+            <!-- Totals breakdown -->
+            <div class="pos-totals-list">
+                <div class="pos-total-row">
+                    <span>Subtotal Base (sin IVA)</span>
+                    <span id="posSubtotal">$0</span>
+                </div>
+                <div class="pos-total-row">
+                    <span>Descuento Aplicado</span>
+                    <span id="posDiscount">-$0</span>
+                </div>
+                <div class="pos-total-row">
+                    <span>Impuesto IVA (19%)</span>
+                    <span id="posTax">$0</span>
+                </div>
+                <div class="pos-total-row grand-total">
+                    <span>Total a Pagar</span>
+                    <span id="posTotal">$0</span>
+                </div>
+            </div>
+
+            <!-- Pay Button -->
+            {% if active_session %}
+                <button class="pos-checkout-btn" id="checkoutBtn" disabled>
+                    Pagar y Confirmar
+                </button>
+            {% else %}
+                <button class="pos-checkout-btn" style="background-color: var(--color-danger);" disabled>
+                    Abra Caja para Registrar Ventas
+                </button>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Dynamic Overlay Payment Modal -->
+<div class="modal-overlay" id="paymentModal">
+    <div class="modal-container">
+        <div class="modal-header">
+            <h3 class="modal-title">Registrar Recibo y Pago</h3>
+            <button class="modal-close" onclick="ModalUtil.close('paymentModal')">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div style="text-align: center; margin-bottom: 24px;">
+                <span style="font-size: 14px; color: var(--text-muted); display: block;">Monto Total</span>
+                <span id="payModalTotal" style="font-size: 32px; font-weight: 800; color: var(--color-success-dark);">$0</span>
+            </div>
+
+            <!-- Method -->
+            <div class="form-group">
+                <label for="payMethod" class="form-label">Método de Pago</label>
+                <select id="payMethod" class="form-control">
+                    <option value="CASH">Efectivo</option>
+                    <option value="CARD">Tarjeta Débito / Crédito</option>
+                    <option value="TRANSFER">Transferencia Bancaria</option>
+                    <option value="MIXED">Pago Mixto</option>
+                </select>
+            </div>
+
+            <!-- Paid amount (for change calculation) -->
+            <div class="form-group">
+                <label for="amountPaid" class="form-label">Monto Recibido</label>
+                <input type="number" id="amountPaid" class="form-control" placeholder="Ingrese el valor entregado por el cliente">
+            </div>
+
+            <!-- Reference code -->
+            <div class="form-group">
+                <label for="referenceNumber" class="form-label">Número de Referencia (Opcional)</label>
+                <input type="text" id="referenceNumber" class="form-control" placeholder="Transacción / Cód. Tarjeta">
+            </div>
+
+            <!-- Change calculated -->
+            <div style="display: flex; justify-content: space-between; align-items: center; background-color: var(--color-bg); padding: 16px; border-radius: var(--radius-md); margin-top: 20px;">
+                <span style="font-weight: 600; font-size: 14px;">Cambio a Entregar:</span>
+                <span id="payChange" style="font-size: 18px; font-weight: 700; color: var(--color-success-dark);">$0</span>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="ModalUtil.close('paymentModal')">Cancelar</button>
+            <button class="btn btn-success" id="submitSaleBtn">Confirmar Venta</button>
+        </div>
+    </div>
+</div>
+
+<!-- Ingest Products JSON -->
+<script id="products-json" type="application/json">
+    {{ products_json|safe }}
+</script>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/pos.js' %}"></script>
+{% endblock %}

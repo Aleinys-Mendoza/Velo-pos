@@ -1,0 +1,130 @@
+/* ==========================================================================
+   REPORTS & PRINTING STYLES
+   ========================================================================== */
+
+/* Print Receipt Styles */
+.ticket-wrapper {
+    background-color: var(--color-surface);
+    width: 100%;
+    max-width: 380px;
+    margin: 0 auto;
+    padding: 20px;
+    border: 1px dashed var(--border-color);
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 13px;
+    color: #000;
+}
+
+.ticket-header {
+    text-align: center;
+    margin-bottom: 16px;
+}
+
+.ticket-company-name {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 4px;
+    text-transform: uppercase;
+}
+
+.ticket-divider {
+    border-top: 1px dashed #000;
+    margin: 8px 0;
+}
+
+.ticket-info-row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 4px;
+}
+
+.ticket-items-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0;
+}
+
+.ticket-items-table th {
+    text-align: left;
+    border-bottom: 1px dashed #000;
+    padding-bottom: 4px;
+    font-weight: bold;
+}
+
+.ticket-items-table td {
+    padding: 4px 0;
+}
+
+.ticket-totals {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+}
+
+.ticket-footer {
+    text-align: center;
+    margin-top: 20px;
+    font-size: 11px;
+}
+
+/* Printing utilities */
+@media print {
+    body * {
+        visibility: hidden;
+    }
+    
+    .ticket-wrapper, .ticket-wrapper * {
+        visibility: visible;
+    }
+    
+    .ticket-wrapper {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        max-width: 100%;
+        border: none;
+        padding: 0;
+        margin: 0;
+    }
+    
+    .no-print {
+        display: none !important;
+    }
+}
+
+/* Reports Dashboard Layout */
+.reports-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 24px;
+    margin-bottom: 24px;
+}
+
+.report-filter-bar {
+    background-color: var(--color-surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 16px;
+    margin-bottom: 24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 16px;
+}
+
+.report-stat-box {
+    text-align: center;
+    border-right: 1px solid var(--border-color);
+}
+
+.report-stat-box:last-child {
+    border-right: none;
+}
+
+.report-stat-num {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--color-navy-dark);
+}

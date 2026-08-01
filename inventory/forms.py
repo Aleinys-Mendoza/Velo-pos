@@ -24,4 +24,12 @@ class ProductForm(forms.ModelForm):
         if purchase_price is not None and sale_price is not None:
             if sale_price < purchase_price:
                 raise forms.ValidationError("El precio de venta no puede ser menor que el precio/costo de compra.")
+
+        code = cleaned_data.get('code')
+        company = getattr(self.instance, 'company', None)
+        if code and company is not None:
+            exists = Product.objects.filter(company=company, code=code).exclude(pk=self.instance.pk).exists()
+            if exists:
+                raise forms.ValidationError("Ya existe un producto con este código interno en esta empresa.")
+
         return cleaned_data

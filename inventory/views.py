@@ -58,6 +58,7 @@ def product_create(request):
 
     if request.method == 'POST':
         form = ProductForm(request.POST, request.FILES)
+        form.instance.company = company
         if form.is_valid():
             product = form.save(commit=False)
             product.company = company

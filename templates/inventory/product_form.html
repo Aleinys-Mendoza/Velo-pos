@@ -21,6 +21,12 @@
     <form method="post" enctype="multipart/form-data">
         {% csrf_token %}
         
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger" style="margin-bottom: 16px;">
+                {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+            </div>
+        {% endif %}
+        
         <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
             Datos Básicos del Producto
         </h3>

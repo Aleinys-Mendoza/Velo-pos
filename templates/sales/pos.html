@@ -69,8 +69,9 @@
             <!-- Client selector -->
             <div class="pos-client-selector">
                 <select id="posCustomer" class="form-control">
+                    <option value="" selected>Sin Cliente (Mostrador)</option>
                     {% for customer in customers %}
-                        <option value="{{ customer.id }}" {% if customer.name == 'Cliente General' %}selected{% endif %}>{{ customer.name }}</option>
+                        <option value="{{ customer.id }}">{{ customer.name }}</option>
                     {% endfor %}
                 </select>
             </div>

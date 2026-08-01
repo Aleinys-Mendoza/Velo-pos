@@ -112,8 +112,10 @@ def checkout(request):
         if not items:
             return JsonResponse({'success': False, 'error': 'El carrito de ventas está vacío.'}, status=400)
 
-        # Get customer
-        customer = get_object_or_404(Customer, id=customer_id, company=branch.company)
+        # Get customer (optional; sale can be registered without one)
+        customer = None
+        if customer_id:
+            customer = Customer.objects.filter(id=customer_id, company=branch.company).first()
 
         # Create Sale
         sale = Sale.objects.create(
@@ -182,8 +184,9 @@ def checkout(request):
             active_session.save()
 
         # Update customer loyalty points (1 point per $1000 sold)
-        customer.points += int(sale.total // 1000)
-        customer.save()
+        if customer:
+            customer.points += int(sale.total // 1000)
+            customer.save()
 
         log_activity(user, f"Registró la venta #{sale.id} por un total de ${sale.total:.0f}", request)
 

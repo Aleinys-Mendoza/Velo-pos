@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
-from django.utils.html import format_html
+from django.utils.html import format_html, mark_safe
 from django.utils import timezone
 from datetime import timedelta
 from .models import Company, Branch, Permission, Role, CustomUser, UserActivityLog
@@ -19,15 +19,15 @@ class CompanyAdmin(admin.ModelAdmin):
 
     def is_demo_badge(self, obj):
         if obj.is_demo:
-            return format_html('<span style="background:#f59e0b;color:#fff;padding:2px 8px;border-radius:4px;font-size:11px;">DEMO</span>')
-        return format_html('<span style="background:#10b981;color:#fff;padding:2px 8px;border-radius:4px;font-size:11px;">NORMAL</span>')
+            return mark_safe('<span style="background:#f59e0b;color:#fff;padding:2px 8px;border-radius:4px;font-size:11px;">DEMO</span>')
+        return mark_safe('<span style="background:#10b981;color:#fff;padding:2px 8px;border-radius:4px;font-size:11px;">NORMAL</span>')
     is_demo_badge.short_description = "Tipo"
 
     def is_expired_display(self, obj):
         if not obj.is_demo:
             return "—"
         if obj.is_expired:
-            return format_html('<span style="color:#dc2626;font-weight:bold;">Expirada</span>')
+            return mark_safe('<span style="color:#dc2626;font-weight:bold;">Expirada</span>')
         days = obj.days_until_expiry
         if days is not None and days <= 5:
             return format_html('<span style="color:#f59e0b;font-weight:bold;">{} días</span>', days)
@@ -165,7 +165,7 @@ class CustomUserAdmin(UserAdmin):
 
     def is_demo_badge(self, obj):
         if obj.is_demo:
-            return format_html('<span style="background:#f59e0b;color:#fff;padding:2px 8px;border-radius:4px;font-size:11px;">DEMO</span>')
+            return mark_safe('<span style="background:#f59e0b;color:#fff;padding:2px 8px;border-radius:4px;font-size:11px;">DEMO</span>')
         return "—"
     is_demo_badge.short_description = "Demo"
 

@@ -5,9 +5,10 @@ from django.db import transaction
 from purchases.models import Supplier, Purchase, PurchaseDetail
 from inventory.models import Product, InventoryStock, StockMovement
 from accounts.models import Branch
-from accounts.utils import log_activity, demo_expiration_required
+from accounts.utils import log_activity, demo_expiration_required, permission_required
 
 @login_required
+@permission_required('manage_purchases')
 def purchase_list(request):
     user = request.user
     company = user.company
@@ -20,6 +21,7 @@ def purchase_list(request):
     return render(request, 'purchases/purchase_list.html', {'purchases': purchases})
 
 @login_required
+@permission_required('manage_purchases')
 @demo_expiration_required
 @transaction.atomic
 def purchase_create(request):
@@ -119,6 +121,7 @@ def purchase_create(request):
     return render(request, 'purchases/purchase_form.html', context)
 
 @login_required
+@permission_required('manage_purchases')
 def supplier_list(request):
     user = request.user
     company = user.company

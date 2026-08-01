@@ -6,10 +6,11 @@ from django.db.models import Q
 from inventory.models import Product, Category, InventoryStock, StockMovement
 from inventory.forms import ProductForm
 from accounts.models import Branch
-from accounts.utils import log_activity, demo_expiration_required
+from accounts.utils import log_activity, demo_expiration_required, permission_required
 
 
 @login_required
+@permission_required('view_products')
 def product_list(request):
     user = request.user
     company = user.company
@@ -45,6 +46,7 @@ def product_list(request):
 
 
 @login_required
+@permission_required('create_product')
 @demo_expiration_required
 def product_create(request):
     user = request.user
@@ -101,6 +103,7 @@ def product_create(request):
 
 
 @login_required
+@permission_required('edit_product')
 @demo_expiration_required
 def product_edit(request, pk):
     user = request.user
@@ -126,6 +129,7 @@ def product_edit(request, pk):
 
 
 @login_required
+@permission_required('delete_product')
 def product_toggle(request, pk):
     if request.method == 'POST':
         user = request.user
@@ -142,6 +146,7 @@ def product_toggle(request, pk):
 
 # Categories list & creation views
 @login_required
+@permission_required('manage_categories')
 def category_list(request):
     user = request.user
     company = user.company
@@ -150,6 +155,7 @@ def category_list(request):
 
 
 @login_required
+@permission_required('manage_categories')
 def category_create(request):
     user = request.user
     company = user.company
@@ -165,6 +171,7 @@ def category_create(request):
 
 
 @login_required
+@permission_required('manage_categories')
 def category_toggle(request, pk):
     if request.method == 'POST':
         user = request.user
@@ -178,6 +185,7 @@ def category_toggle(request, pk):
 
 
 @login_required
+@permission_required('manage_stock')
 @demo_expiration_required
 def stock_adjustment(request):
     """Vista para ajustar manualmente el stock de un producto en una sucursal."""

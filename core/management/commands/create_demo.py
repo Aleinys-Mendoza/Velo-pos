@@ -66,6 +66,12 @@ class Command(BaseCommand):
             ('close_cash_register', "Cerrar Caja", "Permite efectuar cierres y arqueos de caja."),
             ('manage_users', "Administrar Usuarios", "Permite crear y editar empleados y sus permisos."),
             ('manage_purchases', "Registrar Compras", "Permite registrar compras a proveedores y sumar inventario."),
+            ('use_pos', "Usar Punto de Venta", "Permite acceder al módulo de Punto de Venta (vender y emitir ticket)."),
+            ('view_sales', "Ver Historial de Ventas", "Permite consultar el historial de ventas."),
+            ('manage_customers', "Administrar Clientes", "Permite registrar y gestionar clientes."),
+            ('view_products', "Ver Productos", "Permite consultar el catálogo de productos."),
+            ('manage_stock', "Ajustar Stock", "Permite realizar ajustes de inventario."),
+            ('manage_categories', "Administrar Categorías", "Permite gestionar categorías de productos."),
         ]
         db_perms = {}
         for codename, name, desc in permissions_list:
@@ -80,7 +86,10 @@ class Command(BaseCommand):
         role_manager.permissions.set([
             db_perms['create_product'], db_perms['edit_product'],
             db_perms['open_cash_register'], db_perms['close_cash_register'],
-            db_perms['manage_purchases'], db_perms['view_reports']
+            db_perms['manage_purchases'], db_perms['view_reports'],
+            db_perms['use_pos'], db_perms['view_sales'],
+            db_perms['view_products'], db_perms['manage_customers'],
+            db_perms['manage_stock'], db_perms['manage_categories']
         ])
 
         role_cashier, _ = Role.objects.get_or_create(company=company, name="Cajero")

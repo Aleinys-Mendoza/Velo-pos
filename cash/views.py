@@ -6,9 +6,10 @@ from django.db.models import Sum
 from cash.models import CashRegister, CashSession, CashMovement
 from sales.models import Payment
 from accounts.models import Branch
-from accounts.utils import log_activity, demo_expiration_required
+from accounts.utils import log_activity, demo_expiration_required, permission_required
 
 @login_required
+@permission_required(['open_cash_register', 'close_cash_register'])
 def cash_control(request):
     user = request.user
     branch = user.branch
@@ -68,6 +69,7 @@ def cash_control(request):
     return render(request, 'cash/cash_control.html', context)
 
 @login_required
+@permission_required('open_cash_register')
 @demo_expiration_required
 def cash_open(request):
     if request.method == 'POST':
@@ -97,6 +99,7 @@ def cash_open(request):
     return redirect('cash_control')
 
 @login_required
+@permission_required('close_cash_register')
 @demo_expiration_required
 def cash_close(request, session_id):
     if request.method == 'POST':
@@ -135,6 +138,7 @@ def cash_close(request, session_id):
     return redirect('cash_control')
 
 @login_required
+@permission_required(['open_cash_register', 'close_cash_register'])
 @demo_expiration_required
 def cash_movement(request, session_id):
     if request.method == 'POST':

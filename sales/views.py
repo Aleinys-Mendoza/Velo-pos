@@ -13,10 +13,11 @@ from accounts.models import Branch, Company
 from inventory.models import Product, Category, InventoryStock, StockMovement
 from cash.models import CashSession
 from sales.models import Customer, Sale, SaleDetail, Payment
-from accounts.utils import log_activity, demo_expiration_required
+from accounts.utils import log_activity, demo_expiration_required, permission_required
 
 
 @login_required
+@permission_required('use_pos')
 def pos(request):
     user = request.user
     branch = user.branch
@@ -71,6 +72,7 @@ def pos(request):
 
 
 @login_required
+@permission_required('use_pos')
 @demo_expiration_required
 @transaction.atomic
 def checkout(request):
@@ -205,6 +207,7 @@ def checkout(request):
 
 
 @login_required
+@permission_required(['use_pos', 'view_sales'])
 def invoice(request, sale_id):
     user = request.user
     company = user.company
@@ -216,6 +219,7 @@ def invoice(request, sale_id):
 
 
 @login_required
+@permission_required('manage_customers')
 def customer_list(request):
     user = request.user
     company = user.company
@@ -252,6 +256,7 @@ def customer_list(request):
 
 
 @login_required
+@permission_required('view_sales')
 def sale_list(request):
     """Historial de ventas con filtros y paginación."""
     user = request.user
@@ -331,6 +336,7 @@ def sale_list(request):
 
 
 @login_required
+@permission_required('view_sales')
 def sale_detail(request, sale_id):
     """Vista detallada de una venta específica."""
     user = request.user

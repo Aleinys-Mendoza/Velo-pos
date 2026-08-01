@@ -8,8 +8,10 @@ from sales.models import Sale, SaleDetail, Payment
 from inventory.models import InventoryStock
 from cash.models import CashMovement
 from accounts.models import Branch
+from accounts.utils import permission_required
 
 @login_required
+@permission_required('view_reports')
 def reports_dashboard(request):
     user = request.user
     company = user.company

@@ -13,6 +13,6 @@ python manage.py collectstatic --no-input
 python manage.py migrate --no-input
 
 # Crear o actualizar superusuario (lee DJANGO_SUPERUSER_* del entorno)
-python manage.py ensure_superuser@
+python manage.py ensure_superuser
 
 echo "Build completado exitosamente."

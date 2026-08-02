@@ -138,7 +138,17 @@ document.addEventListener('DOMContentLoaded', () => {
         const option = addSelector.options[addSelector.selectedIndex];
         
         if (!prodId) {
-            alert('Por favor seleccione un producto.');
+            iziToast.warning({
+                message: 'Por favor seleccione un producto.',
+                messageColor: '#ffffff',
+                position: 'topRight',
+                timeout: 4000,
+                closeOnClick: true,
+                pauseOnHover: true,
+                progressBar: true,
+                transitionIn: 'fadeInUp',
+                transitionOut: 'fadeOut'
+            });
             return;
         }
 
@@ -146,7 +156,17 @@ document.addEventListener('DOMContentLoaded', () => {
         const cost = parseFloat(addCost.value) || 0;
 
         if (qty <= 0) {
-            alert('La cantidad debe ser mayor que 0.');
+            iziToast.warning({
+                message: 'La cantidad debe ser mayor que 0.',
+                messageColor: '#ffffff',
+                position: 'topRight',
+                timeout: 4000,
+                closeOnClick: true,
+                pauseOnHover: true,
+                progressBar: true,
+                transitionIn: 'fadeInUp',
+                transitionOut: 'fadeOut'
+            });
             return;
         }
 
@@ -226,7 +246,17 @@ document.addEventListener('DOMContentLoaded', () => {
     form.addEventListener('submit', (e) => {
         if (items.length === 0) {
             e.preventDefault();
-            alert('Debe agregar al menos un producto a la compra.');
+            iziToast.error({
+                message: 'Debe agregar al menos un producto a la compra.',
+                messageColor: '#ffffff',
+                position: 'topRight',
+                timeout: 4000,
+                closeOnClick: true,
+                pauseOnHover: true,
+                progressBar: true,
+                transitionIn: 'fadeInUp',
+                transitionOut: 'fadeOut'
+            });
         }
     });
 });

@@ -127,14 +127,34 @@ document.addEventListener('DOMContentLoaded', () => {
     // Cart Operations: Add
     function addToCart(product) {
         if (product.stock <= 0) {
-            alert('¡Producto agotado en esta sucursal!');
+            iziToast.warning({
+                message: '¡Producto agotado en esta sucursal!',
+                messageColor: '#ffffff',
+                position: 'topRight',
+                timeout: 4000,
+                closeOnClick: true,
+                pauseOnHover: true,
+                progressBar: true,
+                transitionIn: 'fadeInUp',
+                transitionOut: 'fadeOut'
+            });
             return;
         }
 
         const existing = cart.find(item => item.id === product.id);
         if (existing) {
             if (existing.qty >= product.stock) {
-                alert('No hay más unidades disponibles en stock.');
+                iziToast.warning({
+                    message: 'No hay más unidades disponibles en stock.',
+                    messageColor: '#ffffff',
+                    position: 'topRight',
+                    timeout: 4000,
+                    closeOnClick: true,
+                    pauseOnHover: true,
+                    progressBar: true,
+                    transitionIn: 'fadeInUp',
+                    transitionOut: 'fadeOut'
+                });
                 return;
             }
             existing.qty += 1;
@@ -168,7 +188,17 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
         if (newQty > item.stock) {
-            alert('Límite de stock disponible alcanzado.');
+            iziToast.warning({
+                message: 'Límite de stock disponible alcanzado.',
+                messageColor: '#ffffff',
+                position: 'topRight',
+                timeout: 4000,
+                closeOnClick: true,
+                pauseOnHover: true,
+                progressBar: true,
+                transitionIn: 'fadeInUp',
+                transitionOut: 'fadeOut'
+            });
             return;
         }
         item.qty = newQty;
@@ -343,23 +373,60 @@ document.addEventListener('DOMContentLoaded', () => {
                 cart = [];
                 updateCartUI();
                 window.ModalUtil.close('paymentModal');
-                
-                // Show printable ticket link or open invoice printing page
-                if (confirm('¡Venta realizada con éxito! ¿Deseas imprimir el comprobante?')) {
-                    window.open(`/sales/invoice/${data.sale_id}/`, '_blank', 'width=400,height=600');
-                }
-                
-                // Reload page or reset search
-                location.reload();
+
+                // Success toast with print option
+                iziToast.show({
+                    title: '¡Venta realizada con éxito!',
+                    message: 'El comprobante se generó correctamente.',
+                    messageColor: '#ffffff',
+                    position: 'topRight',
+                    timeout: 8000,
+                    color: 'green',
+                    iconUrl: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ffffff'><path d='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z'/></svg>",
+                    closeOnClick: true,
+                    pauseOnHover: true,
+                    progressBar: true,
+                    transitionIn: 'fadeInUp',
+                    transitionOut: 'fadeOut',
+                    buttons: [
+                        ['<button style="background:#ffffff;color:#16a34a;border:0;padding:8px 14px;font-size:13px;font-weight:600;border-radius:6px;cursor:pointer;">Imprimir</button>', function (instance, toast) {
+                            window.open(`/sales/invoice/${data.sale_id}/`, '_blank', 'width=400,height=600');
+                            instance.hide({ transitionOut: 'fadeOut' }, toast, 'button');
+                        }, false]
+                    ],
+                    onClosing: function() {
+                        location.reload();
+                    }
+                });
             } else {
-                alert('Error al realizar la venta: ' + data.error);
+                iziToast.error({
+                    message: 'Error al realizar la venta: ' + data.error,
+                    messageColor: '#ffffff',
+                    position: 'topRight',
+                    timeout: 6000,
+                    closeOnClick: true,
+                    pauseOnHover: true,
+                    progressBar: true,
+                    transitionIn: 'fadeInUp',
+                    transitionOut: 'fadeOut'
+                });
                 submitSaleBtn.disabled = false;
                 submitSaleBtn.textContent = 'Confirmar Pago';
             }
         })
         .catch(error => {
             console.error('Checkout error:', error);
-            alert('Ocurrió un error en el servidor al procesar el checkout.');
+            iziToast.error({
+                message: 'Ocurrió un error en el servidor al procesar el checkout.',
+                messageColor: '#ffffff',
+                position: 'topRight',
+                timeout: 6000,
+                closeOnClick: true,
+                pauseOnHover: true,
+                progressBar: true,
+                transitionIn: 'fadeInUp',
+                transitionOut: 'fadeOut'
+            });
             submitSaleBtn.disabled = false;
             submitSaleBtn.textContent = 'Confirmar Pago';
         });

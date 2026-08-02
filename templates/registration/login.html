@@ -13,6 +13,7 @@
     {% load static %}
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
     <link rel="stylesheet" href="{% static 'css/forms.css' %}">
+    <link rel="stylesheet" href="{% static 'vendor/izitoast/css/iziToast.min.css' %}">
     
     <style>
         .login-layout {
@@ -81,12 +82,6 @@
             <p class="login-subtitle">Sistema de Control y Punto de Venta</p>
         </div>
         
-        {% if form.errors %}
-            <div class="alert alert-danger" style="padding: 12px 16px; margin-bottom: 20px;">
-                <span>Nombre de usuario o contraseña incorrectos.</span>
-            </div>
-        {% endif %}
-        
         <form method="post" action="{% url 'login' %}">
             {% csrf_token %}
             
@@ -103,5 +98,23 @@
             <button type="submit" class="btn btn-primary login-btn">Iniciar Sesión</button>
         </form>
     </div>
+    <script src="{% static 'vendor/izitoast/js/iziToast.min.js' %}"></script>
+    {% if form.errors %}
+    <script>
+        iziToast.show({
+            message: "Nombre de usuario o contraseña incorrectos.",
+            messageColor: '#ffffff',
+            position: 'topRight',
+            timeout: 5000,
+            color: 'red',
+            iconUrl: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ffffff'><path d='M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z'/></svg>",
+            closeOnClick: true,
+            pauseOnHover: true,
+            progressBar: true,
+            transitionIn: 'fadeInUp',
+            transitionOut: 'fadeOut'
+        });
+    </script>
+    {% endif %}
 </body>
 </html>

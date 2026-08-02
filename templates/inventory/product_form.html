@@ -22,9 +22,25 @@
         {% csrf_token %}
         
         {% if form.non_field_errors %}
-            <div class="alert alert-danger" style="margin-bottom: 16px;">
-                {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
-            </div>
+        <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                {% for error in form.non_field_errors %}
+                iziToast.show({
+                    message: "{{ error|escapejs }}",
+                    messageColor: '#ffffff',
+                    position: 'topRight',
+                    timeout: 5000,
+                    color: 'red',
+                    iconUrl: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ffffff'><path d='M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z'/></svg>",
+                    closeOnClick: true,
+                    pauseOnHover: true,
+                    progressBar: true,
+                    transitionIn: 'fadeInUp',
+                    transitionOut: 'fadeOut'
+                });
+                {% endfor %}
+            });
+        </script>
         {% endif %}
         
         <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">

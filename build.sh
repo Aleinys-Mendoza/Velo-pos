@@ -13,6 +13,6 @@ python manage.py collectstatic --no-input
 python manage.py migrate --no-input
 
 # Crear superusuario si no existe
-python manage.py ensure_superuser --username admin --email admin@velospos.com --password admin123
+python manage.py ensure_superuser --username admin --email admin@velospos.com --password admin123@
 
 echo "Build completado exitosamente."

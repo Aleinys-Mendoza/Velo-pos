@@ -23,12 +23,6 @@ class ProductForm(forms.ModelForm):
 
     def clean(self):
         cleaned_data = super().clean()
-        purchase_price = cleaned_data.get('purchase_price')
-        sale_price = cleaned_data.get('sale_price')
-
-        if purchase_price is not None and sale_price is not None:
-            if sale_price < purchase_price:
-                raise forms.ValidationError("El precio de venta no puede ser menor que el precio/costo de compra.")
 
         code = (cleaned_data.get('code') or '').strip()
         barcode = (cleaned_data.get('barcode') or '').strip()

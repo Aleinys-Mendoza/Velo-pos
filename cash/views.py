@@ -25,12 +25,18 @@ def cash_control(request):
         messages.error(request, "No hay sucursales registradas en el sistema.")
         return redirect('dashboard')
 
-    # Fetch active session
+    # Fetch active session (propia o de la sucursal)
     active_session = CashSession.objects.filter(
         cash_register__branch=branch,
         user=user,
         status='OPEN'
     ).first()
+    branch_open_session = CashSession.objects.filter(
+        cash_register__branch=branch,
+        status='OPEN'
+    ).select_related('user', 'cash_register').first()
+    if not active_session and branch_open_session:
+        active_session = branch_open_session
 
     # Calculations if active session exists
     expected_cash = 0.00

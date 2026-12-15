@@ -57,18 +57,19 @@ def reports_dashboard(request):
         stock_query = stock_query.filter(branch_id=branch_id)
         cash_moves_query = cash_moves_query.filter(cash_session__cash_register__branch_id=branch_id)
 
-    # 1. Total revenue
-    total_revenue_val = sales_query.aggregate(total_sum=Sum('total'))['total_sum'] or 0.00
-    total_revenue = f"{total_revenue_val:,.0f}"
+    # 1. Total revenue (total cobrado, IVA incluido)
+    total_revenue_val = sales_query.aggregate(total_sum=Sum('total'))['total_sum'] or 0
+    total_revenue = f"{float(total_revenue_val):,.0f}"
 
-    # 2. Cost and margins
+    # 2. Cost and margins (ganancia = ventas sin IVA - costo)
+    total_base_val = sales_query.aggregate(total_sum=Sum('subtotal'))['total_sum'] or 0
     details_query = SaleDetail.objects.filter(sale__in=sales_query)
-    total_cost_val = 0.00
+    total_cost_val = 0.0
     for d in details_query:
         total_cost_val += float(d.quantity) * float(d.cost)
     total_cost = f"{total_cost_val:,.0f}"
-    
-    total_profit_val = float(total_revenue_val) - total_cost_val
+
+    total_profit_val = float(total_base_val) - total_cost_val
     total_profit = f"{total_profit_val:,.0f}"
 
     # 3. Payments by method

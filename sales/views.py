@@ -56,12 +56,17 @@ def pos(request):
             'is_active': s.product.is_active,
         })
 
-    # Find if there is an active cash session for this user/branch
+    # Find if there is an active cash session for this user/branch (o abierta en la sucursal)
     active_session = CashSession.objects.filter(
         cash_register__branch=branch,
         user=user,
         status='OPEN'
     ).first()
+    if not active_session:
+        active_session = CashSession.objects.filter(
+            cash_register__branch=branch,
+            status='OPEN'
+        ).first()
 
     categories = Category.objects.filter(company=branch.company, is_active=True)
     customers = Customer.objects.filter(company=branch.company, is_active=True)
@@ -97,6 +102,11 @@ def checkout(request):
         user=user,
         status='OPEN'
     ).first()
+    if not active_session:
+        active_session = CashSession.objects.select_for_update().filter(
+            cash_register__branch=branch,
+            status='OPEN'
+        ).first()
 
     if not active_session:
         return JsonResponse({'success': False, 'error': 'No hay un turno de caja abierto para registrar la venta.'}, status=400)

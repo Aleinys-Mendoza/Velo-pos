@@ -30,16 +30,20 @@ def _barcode_value(product):
     return (product.barcode or product.code or '').strip()
 
 
-def _make_barcode_base64(value):
-    buffer = BytesIO()
-    Code128(value, writer=ImageWriter()).write(buffer, options={
+def _barcode_options():
+    return {
         'module_width': 0.4,
-        'module_height': 10.0,
+        'module_height': 12.0,
         'font_size': 10,
         'text_distance': 3.0,
         'quiet_zone': 2.0,
         'write_text': True,
-    })
+    }
+
+
+def _make_barcode_base64(value):
+    buffer = BytesIO()
+    Code128(value, writer=ImageWriter()).write(buffer, options=_barcode_options())
     return base64.b64encode(buffer.getvalue()).decode()
 
 
@@ -333,14 +337,7 @@ def product_label_download(request, pk):
     product = get_object_or_404(Product, pk=pk, company=company)
     barcode_value = _barcode_value(product)
     buffer = BytesIO()
-    Code128(barcode_value, writer=ImageWriter()).write(buffer, options={
-        'module_width': 0.4,
-        'module_height': 10.0,
-        'font_size': 10,
-        'text_distance': 3.0,
-        'quiet_zone': 2.0,
-        'write_text': True,
-    })
+    Code128(barcode_value, writer=ImageWriter()).write(buffer, options=_barcode_options())
     buffer.seek(0)
     response = HttpResponse(buffer.getvalue(), content_type='image/png')
     response['Content-Disposition'] = f'attachment; filename="etiqueta-{product.code}.png"'

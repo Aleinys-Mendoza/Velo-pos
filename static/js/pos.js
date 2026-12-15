@@ -438,7 +438,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     transitionOut: 'fadeOut',
                     buttons: [
                         ['<button style="background:#ffffff;color:#16a34a;border:0;padding:8px 14px;font-size:13px;font-weight:600;border-radius:6px;cursor:pointer;">Imprimir</button>', function (instance, toast) {
-                            window.open(`/sales/invoice/${data.sale_id}/`, '_blank', 'width=400,height=600');
+                            window.open(`/sales/invoice/${data.sale_id}/?autoprint=1`, '_blank', 'width=420,height=700');
                             instance.hide({ transitionOut: 'fadeOut' }, toast, 'button');
                         }, false]
                     ],

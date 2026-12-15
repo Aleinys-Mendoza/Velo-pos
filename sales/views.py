@@ -185,10 +185,14 @@ def checkout(request):
         if global_discount > gross_subtotal:
             return JsonResponse({'success': False, 'error': 'El descuento global no puede ser mayor al subtotal.'}, status=400)
 
-        taxable_amount = _money(gross_subtotal - global_discount)
-        tax_amount = _money(taxable_amount * (tax_rate / Decimal('100')))
-        total = _money(taxable_amount + tax_amount)
-        subtotal_base = gross_subtotal
+        net_total = _money(gross_subtotal - global_discount)
+        if tax_rate > 0:
+            subtotal_base = _money(net_total / (Decimal('1') + (tax_rate / Decimal('100'))))
+            tax_amount = _money(net_total - subtotal_base)
+        else:
+            subtotal_base = net_total
+            tax_amount = _money(Decimal('0.00'))
+        total = net_total
 
         if payment_method == 'CASH' and amount_paid < total:
             return JsonResponse({'success': False, 'error': 'El monto recibido en efectivo es insuficiente.'}, status=400)

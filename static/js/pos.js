@@ -310,24 +310,24 @@ document.addEventListener('DOMContentLoaded', () => {
             cartList.appendChild(row);
         });
 
-        // Totals: subtotal ya incluye descuentos por línea
+        // Totals: precios con IVA incluido, descuento global en pesos
         const discountAmount = Math.max(0, parseFloat(discountInput.value) || 0);
         const taxRatePct = Math.max(0, parseFloat(taxRateInput ? taxRateInput.value : 19) || 0);
         const safeDiscount = Math.min(discountAmount, subtotal);
-        const taxableAmount = subtotal - safeDiscount;
-        const taxAmount = taxableAmount * (taxRatePct / 100);
-        const grandTotal = taxableAmount + taxAmount;
+        const netTotal = subtotal - safeDiscount;
+        const baseAmount = taxRatePct > 0 ? (netTotal / (1 + (taxRatePct / 100))) : netTotal;
+        const taxAmount = netTotal - baseAmount;
 
         cartCount.textContent = totalItems;
-        subtotalEl.textContent = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(subtotal);
+        subtotalEl.textContent = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(baseAmount);
         discountEl.textContent = '-' + new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(safeDiscount);
         taxEl.textContent = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(taxAmount);
-        totalEl.textContent = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(grandTotal);
+        totalEl.textContent = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(netTotal);
 
-        checkoutBtn.dataset.subtotal = subtotal.toFixed(2);
+        checkoutBtn.dataset.subtotal = baseAmount.toFixed(2);
         checkoutBtn.dataset.discount = safeDiscount.toFixed(2);
         checkoutBtn.dataset.tax = taxAmount.toFixed(2);
-        checkoutBtn.dataset.total = grandTotal.toFixed(2);
+        checkoutBtn.dataset.total = netTotal.toFixed(2);
         checkoutBtn.dataset.taxRate = taxRatePct.toFixed(2);
     }
 

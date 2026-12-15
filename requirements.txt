@@ -5,3 +5,4 @@ dj-database-url==2.3.0
 psycopg2-binary==2.9.10
 qrcode==8.2
 pillow==11.2.1
+python-barcode==0.15.1

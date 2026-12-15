@@ -134,16 +134,15 @@ def checkout(request):
             try:
                 product_id = int(item.get('id'))
                 qty = int(item.get('qty', 0))
-                line_disc_pct = Decimal(str(item.get('discount_pct', 0) or 0))
+                line_discount = Decimal(str(item.get('discount', 0) or 0))
             except (TypeError, ValueError):
                 return JsonResponse({'success': False, 'error': 'Item de carrito inválido.'}, status=400)
             if qty <= 0:
                 return JsonResponse({'success': False, 'error': 'La cantidad debe ser mayor a cero.'}, status=400)
-            if line_disc_pct < 0 or line_disc_pct > 100:
-                return JsonResponse({'success': False, 'error': 'El descuento por producto debe estar entre 0 y 100.'}, status=400)
+            if line_discount < 0:
+                return JsonResponse({'success': False, 'error': 'El descuento por producto no puede ser negativo.'}, status=400)
             qty_by_product[product_id] = qty_by_product.get(product_id, 0) + qty
-            # si se repite el producto, se conserva el último descuento informado
-            discount_by_product[product_id] = line_disc_pct
+            discount_by_product[product_id] = _money(discount_by_product.get(product_id, Decimal('0.00')) + line_discount)
 
         product_ids = list(qty_by_product.keys())
         products = {p.id: p for p in Product.objects.filter(id__in=product_ids, company=branch.company, is_active=True)}
@@ -167,8 +166,9 @@ def checkout(request):
                 raise ValueError(f"Stock insuficiente para el producto {product.name}. Disponible: {inv_stock.stock}")
 
             line_base = Decimal(str(product.sale_price)) * qty
-            line_disc_pct = discount_by_product.get(product_id, Decimal('0'))
-            line_discount = _money(line_base * (line_disc_pct / Decimal('100')))
+            line_discount = _money(discount_by_product.get(product_id, Decimal('0.00')))
+            if line_discount > line_base:
+                return JsonResponse({'success': False, 'error': f'El descuento de {product.name} no puede ser mayor al valor de la línea.'}, status=400)
             line_subtotal = _money(line_base - line_discount)
             gross_subtotal += line_subtotal
             lines.append({
@@ -186,9 +186,9 @@ def checkout(request):
             return JsonResponse({'success': False, 'error': 'El descuento global no puede ser mayor al subtotal.'}, status=400)
 
         taxable_amount = _money(gross_subtotal - global_discount)
-        subtotal_base = _money(taxable_amount / (Decimal('1') + (tax_rate / Decimal('100')))) if tax_rate > 0 else taxable_amount
-        tax_amount = _money(taxable_amount - subtotal_base)
-        total = _money(taxable_amount)
+        tax_amount = _money(taxable_amount * (tax_rate / Decimal('100')))
+        total = _money(taxable_amount + tax_amount)
+        subtotal_base = gross_subtotal
 
         if payment_method == 'CASH' and amount_paid < total:
             return JsonResponse({'success': False, 'error': 'El monto recibido en efectivo es insuficiente.'}, status=400)

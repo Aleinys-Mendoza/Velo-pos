@@ -31,6 +31,8 @@ urlpatterns = [
     path('inventory/products/create/', inventory_views.product_create, name='product_create'),
     path('inventory/products/edit/<int:pk>/', inventory_views.product_edit, name='product_edit'),
     path('inventory/products/toggle/<int:pk>/', inventory_views.product_toggle, name='product_toggle'),
+    path('inventory/products/label/<int:pk>/', inventory_views.product_label, name='product_label'),
+    path('inventory/products/label/<int:pk>/download/', inventory_views.product_label_download, name='product_label_download'),
 
     # Inventory - Categories
     path('inventory/categories/', inventory_views.category_list, name='category_list'),

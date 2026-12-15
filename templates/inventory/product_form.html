@@ -57,15 +57,16 @@
 
             <!-- Código Interno -->
             <div class="form-group">
-                <label for="id_code" class="form-label">Código Interno *</label>
-                <input type="text" name="code" id="id_code" class="form-control" value="{{ form.code.value|default:'' }}" required placeholder="EJ: PROD-100">
+                <label for="id_code" class="form-label">Código Interno (auto)</label>
+                <input type="text" name="code" id="id_code" class="form-control" value="{{ form.code.value|default:'' }}" placeholder="Se genera automáticamente si lo dejas vacío">
                 {% if form.code.errors %}<div class="form-error">{{ form.code.errors }}</div>{% endif %}
             </div>
 
-            <!-- Código de Barras -->
+            <!-- Código de Barras / QR -->
             <div class="form-group">
-                <label for="id_barcode" class="form-label">Código de Barras</label>
-                <input type="text" name="barcode" id="id_barcode" class="form-control" value="{{ form.barcode.value|default:'' }}" placeholder="Opcional para escáner">
+                <label for="id_barcode" class="form-label">Código de Barras / QR</label>
+                <input type="text" name="barcode" id="id_barcode" class="form-control" value="{{ form.barcode.value|default:'' }}" placeholder="Se genera automáticamente (usa el código interno)">
+                <small style="font-size:11px;color:var(--text-muted);">Este valor se codifica en el QR para escanearlo en el POS.</small>
                 {% if form.barcode.errors %}<div class="form-error">{{ form.barcode.errors }}</div>{% endif %}
             </div>
         </div>
@@ -168,6 +169,9 @@
         {% endif %}
 
         <div class="form-actions">
+            {% if object %}
+            <a href="{% url 'product_label' object.id %}" class="btn btn-secondary">Ver / Imprimir etiqueta QR</a>
+            {% endif %}
             <button type="submit" class="btn btn-primary">
                 Guardar Producto
             </button>

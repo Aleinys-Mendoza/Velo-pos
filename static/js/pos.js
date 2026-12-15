@@ -64,6 +64,37 @@ document.addEventListener('DOMContentLoaded', () => {
             searchQuery = e.target.value.toLowerCase().trim();
             renderProducts();
         });
+
+        searchInput.addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter') return;
+            e.preventDefault();
+            const q = searchInput.value.trim().toLowerCase();
+            if (!q) return;
+            const match = products.find(p =>
+                (p.code && p.code.toLowerCase() === q) ||
+                (p.barcode && p.barcode.toLowerCase() === q)
+            );
+            if (match) {
+                addToCart(match);
+                searchInput.value = '';
+                searchQuery = '';
+                renderProducts();
+                searchInput.focus();
+            } else {
+                const filtered = products.filter(p => {
+                    const matchesCategory = (activeCategory === 'all' || p.category_id == activeCategory);
+                    const matchesSearch = (p.name.toLowerCase().includes(q) || (p.code && p.code.toLowerCase().includes(q)) || (p.barcode && p.barcode.toLowerCase().includes(q)));
+                    return matchesCategory && matchesSearch;
+                });
+                if (filtered.length === 1) {
+                    addToCart(filtered[0]);
+                    searchInput.value = '';
+                    searchQuery = '';
+                    renderProducts();
+                    searchInput.focus();
+                }
+            }
+        });
     }
 
     // Event Listeners: Discount Adjustment

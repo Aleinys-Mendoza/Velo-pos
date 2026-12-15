@@ -7,6 +7,25 @@ from inventory.models import Product, Category, InventoryStock, StockMovement
 from inventory.forms import ProductForm
 from accounts.models import Branch
 from accounts.utils import log_activity, demo_expiration_required, permission_required
+from django.http import HttpResponse
+from django.urls import reverse
+from io import BytesIO
+import base64
+import qrcode
+from django.utils.crypto import get_random_string
+
+
+def _generate_unique_code(company):
+    for _ in range(20):
+        code = f"P-{get_random_string(8).upper()}"
+        if not Product.objects.filter(company=company, code=code).exists():
+            return code
+    last = Product.objects.filter(company=company).order_by('-id').first()
+    return f"P-{(last.id + 1) if last else 1:06d}"
+
+
+def _build_qr_data(request, product):
+    return product.barcode or product.code
 
 
 @login_required
@@ -64,6 +83,10 @@ def product_create(request):
         if form.is_valid():
             product = form.save(commit=False)
             product.company = company
+            if not product.code:
+                product.code = _generate_unique_code(company)
+            if not product.barcode:
+                product.barcode = product.code
             product.save()
 
             # Save initial stock per branch
@@ -89,8 +112,8 @@ def product_create(request):
                     )
 
             log_activity(user, f"Creó el producto {product.name} ({product.code})", request)
-            messages.success(request, f"Producto {product.name} creado correctamente.")
-            return redirect('product_list')
+            messages.success(request, f"Producto {product.name} creado correctamente. Código: {product.code}")
+            return redirect(reverse('product_label', args=[product.id]))
     else:
         form = ProductForm()
 
@@ -113,7 +136,12 @@ def product_edit(request, pk):
     if request.method == 'POST':
         form = ProductForm(request.POST, request.FILES, instance=product)
         if form.is_valid():
-            form.save()
+            product = form.save(commit=False)
+            if not product.code:
+                product.code = _generate_unique_code(company)
+            if not product.barcode:
+                product.barcode = product.code
+            product.save()
             log_activity(user, f"Editó el producto {product.name} ({product.code})", request)
             messages.success(request, f"Producto {product.name} modificado correctamente.")
             return redirect('product_list')
@@ -266,3 +294,37 @@ def stock_adjustment(request):
         'movements_page': movements_page,
     }
     return render(request, 'inventory/stock_adjustment.html', context)
+
+@login_required
+@permission_required('view_products')
+def product_label(request, pk):
+    user = request.user
+    company = user.company
+    product = get_object_or_404(Product, pk=pk, company=company)
+    qr_data = _build_qr_data(request, product)
+    img = qrcode.make(qr_data)
+    buffer = BytesIO()
+    img.save(buffer, format='PNG')
+    qr_base64 = base64.b64encode(buffer.getvalue()).decode()
+    return render(request, 'inventory/product_label.html', {
+        'product': product,
+        'qr_base64': qr_base64,
+        'qr_data': qr_data,
+    })
+
+
+@login_required
+@permission_required('view_products')
+def product_label_download(request, pk):
+    user = request.user
+    company = user.company
+    product = get_object_or_404(Product, pk=pk, company=company)
+    qr_data = _build_qr_data(request, product)
+    img = qrcode.make(qr_data)
+    buffer = BytesIO()
+    img.save(buffer, format='PNG')
+    buffer.seek(0)
+    response = HttpResponse(buffer.getvalue(), content_type='image/png')
+    response['Content-Disposition'] = f'attachment; filename="etiqueta-{product.code}.png"'
+    return response
+

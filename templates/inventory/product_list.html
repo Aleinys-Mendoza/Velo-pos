@@ -91,6 +91,9 @@
                         {% endif %}
                     </td>
                     <td style="text-align: right; white-space: nowrap;">
+                        <a href="{% url 'product_label' product.id %}" class="btn btn-secondary" style="padding: 6px 12px; font-size: 12px; margin-right: 4px;">
+                            Etiqueta QR
+                        </a>
                         <a href="{% url 'product_edit' product.id %}" class="btn btn-secondary" style="padding: 6px 12px; font-size: 12px; margin-right: 4px;">
                             Editar
                         </a>

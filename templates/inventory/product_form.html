@@ -62,11 +62,11 @@
                 {% if form.code.errors %}<div class="form-error">{{ form.code.errors }}</div>{% endif %}
             </div>
 
-            <!-- Código de Barras / QR -->
+            <!-- Código de Barras -->
             <div class="form-group">
-                <label for="id_barcode" class="form-label">Código de Barras / QR</label>
+                <label for="id_barcode" class="form-label">Código de Barras</label>
                 <input type="text" name="barcode" id="id_barcode" class="form-control" value="{{ form.barcode.value|default:'' }}" placeholder="Se genera automáticamente (usa el código interno)">
-                <small style="font-size:11px;color:var(--text-muted);">Este valor se codifica en el QR para escanearlo en el POS.</small>
+                <small style="font-size:11px;color:var(--text-muted);">Este valor se usa para generar el código de barras que se escanea en el POS.</small>
                 {% if form.barcode.errors %}<div class="form-error">{{ form.barcode.errors }}</div>{% endif %}
             </div>
         </div>
@@ -170,7 +170,7 @@
 
         <div class="form-actions">
             {% if object %}
-            <a href="{% url 'product_label' object.id %}" class="btn btn-secondary">Ver / Imprimir etiqueta QR</a>
+            <a href="{% url 'product_label' object.id %}" class="btn btn-secondary">Ver / Imprimir código de barras</a>
             {% endif %}
             <button type="submit" class="btn btn-primary">
                 Guardar Producto

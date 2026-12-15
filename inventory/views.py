@@ -12,21 +12,35 @@ from django.http import HttpResponse
 from django.urls import reverse
 from io import BytesIO
 import base64
-import qrcode
+from barcode import Code128
+from barcode.writer import ImageWriter
 from django.utils.crypto import get_random_string
 
 
 def _generate_unique_code(company):
     for _ in range(20):
-        code = f"P-{get_random_string(8).upper()}"
+        code = f"P{get_random_string(8, allowed_chars='0123456789').upper()}"
         if not Product.objects.filter(company=company, code=code).exists():
             return code
     last = Product.objects.filter(company=company).order_by('-id').first()
-    return f"P-{(last.id + 1) if last else 1:06d}"
+    return f"P{((last.id + 1) if last else 1):08d}"
 
 
-def _build_qr_data(request, product):
-    return product.barcode or product.code
+def _barcode_value(product):
+    return (product.barcode or product.code or '').strip()
+
+
+def _make_barcode_base64(value):
+    buffer = BytesIO()
+    Code128(value, writer=ImageWriter()).write(buffer, options={
+        'module_width': 0.4,
+        'module_height': 10.0,
+        'font_size': 10,
+        'text_distance': 3.0,
+        'quiet_zone': 2.0,
+        'write_text': True,
+    })
+    return base64.b64encode(buffer.getvalue()).decode()
 
 
 @login_required
@@ -302,15 +316,12 @@ def product_label(request, pk):
     user = request.user
     company = user.company
     product = get_object_or_404(Product, pk=pk, company=company)
-    qr_data = _build_qr_data(request, product)
-    img = qrcode.make(qr_data)
-    buffer = BytesIO()
-    img.save(buffer, format='PNG')
-    qr_base64 = base64.b64encode(buffer.getvalue()).decode()
+    barcode_value = _barcode_value(product)
+    barcode_base64 = _make_barcode_base64(barcode_value)
     return render(request, 'inventory/product_label.html', {
         'product': product,
-        'qr_base64': qr_base64,
-        'qr_data': qr_data,
+        'barcode_base64': barcode_base64,
+        'barcode_value': barcode_value,
     })
 
 
@@ -320,10 +331,16 @@ def product_label_download(request, pk):
     user = request.user
     company = user.company
     product = get_object_or_404(Product, pk=pk, company=company)
-    qr_data = _build_qr_data(request, product)
-    img = qrcode.make(qr_data)
+    barcode_value = _barcode_value(product)
     buffer = BytesIO()
-    img.save(buffer, format='PNG')
+    Code128(barcode_value, writer=ImageWriter()).write(buffer, options={
+        'module_width': 0.4,
+        'module_height': 10.0,
+        'font_size': 10,
+        'text_distance': 3.0,
+        'quiet_zone': 2.0,
+        'write_text': True,
+    })
     buffer.seek(0)
     response = HttpResponse(buffer.getvalue(), content_type='image/png')
     response['Content-Disposition'] = f'attachment; filename="etiqueta-{product.code}.png"'

@@ -1,4 +1,4 @@
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 import json
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
@@ -14,6 +14,10 @@ from inventory.models import Product, Category, InventoryStock, StockMovement
 from cash.models import CashSession
 from sales.models import Customer, Sale, SaleDetail, Payment
 from accounts.utils import log_activity, demo_expiration_required, permission_required
+
+
+def _money(value):
+    return value.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
 
 
 @login_required
@@ -88,7 +92,7 @@ def checkout(request):
             branch = Branch.objects.first()
 
     # Verify active cash session
-    active_session = CashSession.objects.filter(
+    active_session = CashSession.objects.select_for_update().filter(
         cash_register__branch=branch,
         user=user,
         status='OPEN'
@@ -101,39 +105,110 @@ def checkout(request):
         data = json.loads(request.body)
 
         customer_id = data.get('customer_id')
-        subtotal = Decimal(str(data.get('subtotal', 0)))
-        discount = Decimal(str(data.get('discount', 0)))
-        tax_rate = Decimal(str(data.get('tax_rate', 19.00)))
-        tax_amount = Decimal(str(data.get('tax_amount', 0)))
-        total = Decimal(str(data.get('total', 0)))
+        global_discount = Decimal(str(data.get('discount', 0) or 0))
+        tax_rate = Decimal(str(data.get('tax_rate', 19) or 0))
         payment_method = data.get('payment_method', 'CASH')
-        amount_paid = Decimal(str(data.get('amount_paid', 0)))
-        reference = data.get('reference', '')
+        amount_paid = Decimal(str(data.get('amount_paid', 0) or 0))
+        reference = (data.get('reference') or '').strip()
         items = data.get('items', [])
 
         if not items:
             return JsonResponse({'success': False, 'error': 'El carrito de ventas está vacío.'}, status=400)
+        if payment_method not in dict(Payment.PAYMENT_METHODS):
+            return JsonResponse({'success': False, 'error': 'Método de pago inválido.'}, status=400)
+        if global_discount < 0:
+            return JsonResponse({'success': False, 'error': 'El descuento no puede ser negativo.'}, status=400)
+        if tax_rate < 0:
+            return JsonResponse({'success': False, 'error': 'La tasa de impuesto es inválida.'}, status=400)
 
-        # Get customer (optional; sale can be registered without one)
         customer = None
         if customer_id:
-            customer = Customer.objects.filter(id=customer_id, company=branch.company).first()
+            customer = Customer.objects.filter(id=customer_id, company=branch.company, is_active=True).first()
+            if not customer:
+                return JsonResponse({'success': False, 'error': 'Cliente inválido.'}, status=400)
 
-        # Create Sale
+        # Agrupar items por producto y validar
+        qty_by_product = {}
+        discount_by_product = {}
+        for item in items:
+            try:
+                product_id = int(item.get('id'))
+                qty = int(item.get('qty', 0))
+                line_disc_pct = Decimal(str(item.get('discount_pct', 0) or 0))
+            except (TypeError, ValueError):
+                return JsonResponse({'success': False, 'error': 'Item de carrito inválido.'}, status=400)
+            if qty <= 0:
+                return JsonResponse({'success': False, 'error': 'La cantidad debe ser mayor a cero.'}, status=400)
+            if line_disc_pct < 0 or line_disc_pct > 100:
+                return JsonResponse({'success': False, 'error': 'El descuento por producto debe estar entre 0 y 100.'}, status=400)
+            qty_by_product[product_id] = qty_by_product.get(product_id, 0) + qty
+            # si se repite el producto, se conserva el último descuento informado
+            discount_by_product[product_id] = line_disc_pct
+
+        product_ids = list(qty_by_product.keys())
+        products = {p.id: p for p in Product.objects.filter(id__in=product_ids, company=branch.company, is_active=True)}
+        if len(products) != len(product_ids):
+            return JsonResponse({'success': False, 'error': 'Uno o más productos no son válidos para esta sucursal/empresa.'}, status=400)
+
+        stocks = {
+            s.product_id: s
+            for s in InventoryStock.objects.select_for_update().filter(branch=branch, product_id__in=product_ids)
+        }
+
+        # Calcular totales desde BD (no confiar en montos del cliente)
+        lines = []
+        gross_subtotal = Decimal('0.00')
+        for product_id, qty in qty_by_product.items():
+            product = products[product_id]
+            inv_stock = stocks.get(product_id)
+            if not inv_stock:
+                raise ValueError(f"El producto {product.name} no tiene inventario configurado en esta sucursal.")
+            if inv_stock.stock < qty:
+                raise ValueError(f"Stock insuficiente para el producto {product.name}. Disponible: {inv_stock.stock}")
+
+            line_base = Decimal(str(product.sale_price)) * qty
+            line_disc_pct = discount_by_product.get(product_id, Decimal('0'))
+            line_discount = _money(line_base * (line_disc_pct / Decimal('100')))
+            line_subtotal = _money(line_base - line_discount)
+            gross_subtotal += line_subtotal
+            lines.append({
+                'product': product,
+                'stock': inv_stock,
+                'qty': qty,
+                'price': _money(Decimal(str(product.sale_price))),
+                'cost': _money(Decimal(str(product.purchase_price))),
+                'discount': line_discount,
+                'subtotal': line_subtotal,
+            })
+
+        gross_subtotal = _money(gross_subtotal)
+        if global_discount > gross_subtotal:
+            return JsonResponse({'success': False, 'error': 'El descuento global no puede ser mayor al subtotal.'}, status=400)
+
+        taxable_amount = _money(gross_subtotal - global_discount)
+        subtotal_base = _money(taxable_amount / (Decimal('1') + (tax_rate / Decimal('100')))) if tax_rate > 0 else taxable_amount
+        tax_amount = _money(taxable_amount - subtotal_base)
+        total = _money(taxable_amount)
+
+        if payment_method == 'CASH' and amount_paid < total:
+            return JsonResponse({'success': False, 'error': 'El monto recibido en efectivo es insuficiente.'}, status=400)
+
+        if payment_method != 'CASH':
+            amount_paid = total
+
         sale = Sale.objects.create(
             branch=branch,
             customer=customer,
             user=user,
             cash_session=active_session,
-            subtotal=subtotal,
-            discount=discount,
+            subtotal=subtotal_base,
+            discount=_money(global_discount),
             tax_rate=tax_rate,
             tax_amount=tax_amount,
             total=total,
             payment_status='PAID'
         )
 
-        # Create Payment
         Payment.objects.create(
             sale=sale,
             payment_method=payment_method,
@@ -141,26 +216,14 @@ def checkout(request):
             reference=reference
         )
 
-        # Process each detail item and decrease stock
-        for item in items:
-            product_id = item.get('id')
-            qty = int(item.get('qty', 1))
-            price = float(item.get('price', 0))
-            cost = float(item.get('cost', 0))
+        for line in lines:
+            inv_stock = line['stock']
+            product = line['product']
+            qty = line['qty']
 
-            product = get_object_or_404(Product, id=product_id, company=branch.company)
-
-            # Fetch inventory stock
-            inv_stock = get_object_or_404(InventoryStock, branch=branch, product=product)
-
-            if inv_stock.stock < qty:
-                raise ValueError(f"Stock insuficiente para el producto {product.name}. Disponible: {inv_stock.stock}")
-
-            # Decrement stock
             inv_stock.stock -= qty
-            inv_stock.save()
+            inv_stock.save(update_fields=['stock'])
 
-            # Record stock movement
             StockMovement.objects.create(
                 branch=branch,
                 product=product,
@@ -170,25 +233,24 @@ def checkout(request):
                 user=user
             )
 
-            # Create sale detail
             SaleDetail.objects.create(
                 sale=sale,
                 product=product,
                 quantity=qty,
-                price=price,
-                cost=cost,
-                subtotal=price * qty
+                price=line['price'],
+                cost=line['cost'],
+                discount=line['discount'],
+                subtotal=line['subtotal']
             )
 
-        # If paying in cash, increment expected register balance
         if payment_method == 'CASH':
-            active_session.expected_amount = active_session.expected_amount + sale.total
-            active_session.save()
+            session_locked = CashSession.objects.select_for_update().get(id=active_session.id)
+            session_locked.expected_amount = (Decimal(str(session_locked.expected_amount)) + total)
+            session_locked.save(update_fields=['expected_amount'])
 
-        # Update customer loyalty points (1 point per $1000 sold)
         if customer:
-            customer.points += int(sale.total // 1000)
-            customer.save()
+            customer.points += int(total // 1000)
+            customer.save(update_fields=['points'])
 
         log_activity(user, f"Registró la venta #{sale.id} por un total de ${sale.total:.0f}", request)
 
@@ -301,7 +363,7 @@ def sale_list(request):
 
     # Payment method filter
     if payment_filter:
-        sales = sales.filter(payments__payment_method=payment_filter)
+        sales = sales.filter(payments__payment_method=payment_filter).distinct()
 
     sales = sales.order_by('-created_at')
 
@@ -341,5 +403,8 @@ def sale_detail(request, sale_id):
     """Vista detallada de una venta específica."""
     user = request.user
     company = user.company
-    sale = get_object_or_404(Sale, id=sale_id, branch__company=company)
+    qs = Sale.objects.filter(id=sale_id, branch__company=company)
+    if user.branch:
+        qs = qs.filter(branch=user.branch)
+    sale = get_object_or_404(qs)
     return render(request, 'sales/sale_detail.html', {'sale': sale})

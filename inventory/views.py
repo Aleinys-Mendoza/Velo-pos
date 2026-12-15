@@ -1,4 +1,5 @@
 from django.shortcuts import render, get_object_or_404, redirect
+from django.db import transaction
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.core.paginator import Paginator
@@ -215,6 +216,7 @@ def category_toggle(request, pk):
 @login_required
 @permission_required('manage_stock')
 @demo_expiration_required
+@transaction.atomic
 def stock_adjustment(request):
     """Vista para ajustar manualmente el stock de un producto en una sucursal."""
     user = request.user
@@ -237,11 +239,10 @@ def stock_adjustment(request):
 
         product = get_object_or_404(Product, id=product_id, company=company)
         branch = get_object_or_404(Branch, id=branch_id, company=company)
-        inv_stock, created = InventoryStock.objects.get_or_create(
-            branch=branch,
-            product=product,
-            defaults={'stock': 0, 'min_stock': 5}
-        )
+        try:
+            inv_stock = InventoryStock.objects.select_for_update().get(branch=branch, product=product)
+        except InventoryStock.DoesNotExist:
+            inv_stock = InventoryStock.objects.create(branch=branch, product=product, stock=0, min_stock=5)
 
         if movement_type in ('ADJUSTMENT_SUB', 'DAMAGED'):
             if inv_stock.stock < quantity:
@@ -251,7 +252,7 @@ def stock_adjustment(request):
         else:
             inv_stock.stock += quantity
 
-        inv_stock.save()
+        inv_stock.save(update_fields=['stock'])
 
         StockMovement.objects.create(
             branch=branch,

@@ -196,7 +196,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 price: parseFloat(product.sale_price),
                 cost: parseFloat(product.purchase_price),
                 stock: product.stock,
-                qty: 1
+                qty: 1,
+                discount_pct: 0
             });
         }
         updateCartUI();
@@ -236,6 +237,16 @@ document.addEventListener('DOMContentLoaded', () => {
         updateCartUI();
     };
 
+    window.setLineDiscount = function(productId, value) {
+        const item = cart.find(item => item.id === productId);
+        if (!item) return;
+        let pct = parseFloat(value);
+        if (isNaN(pct) || pct < 0) pct = 0;
+        if (pct > 100) pct = 100;
+        item.discount_pct = pct;
+        updateCartUI();
+    };
+
     // Helper: Compute Cart totals
     function updateCartUI() {
         cartList.innerHTML = '';
@@ -257,7 +268,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         cart.forEach(item => {
             totalItems += item.qty;
-            const itemSubtotal = item.price * item.qty;
+            const lineBase = item.price * item.qty;
+            const lineDisc = lineBase * ((parseFloat(item.discount_pct) || 0) / 100);
+            const itemSubtotal = lineBase - lineDisc;
             subtotal += itemSubtotal;
 
             const priceFormatted = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(item.price);
@@ -269,6 +282,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="pos-cart-item-details">
                     <div class="pos-cart-item-name">${item.name}</div>
                     <div class="pos-cart-item-price">${priceFormatted}</div>
+                    <div style="margin-top:4px;display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-muted);">
+                        <span>Desc %</span>
+                        <input type="number" min="0" max="100" value="${item.discount_pct || 0}" onchange="setLineDiscount(${item.id}, this.value)" style="width:58px;padding:2px 4px;font-size:11px;border:1px solid var(--border-color);border-radius:6px;">
+                    </div>
                 </div>
                 <div class="pos-cart-item-qty">
                     <button class="pos-qty-btn" onclick="adjustQty(${item.id}, -1)">-</button>
@@ -286,12 +303,11 @@ document.addEventListener('DOMContentLoaded', () => {
             cartList.appendChild(row);
         });
 
-        // Totals Calculations
+        // Totals Calculations (subtotal ya incluye descuentos por línea)
         const discountPercentage = parseFloat(discountInput.value) || 0;
         const discountAmount = subtotal * (discountPercentage / 100);
         const taxableAmount = subtotal - discountAmount;
-        
-        // Let's assume a default tax rate of 19% (typical IVA), we can dynamically pull it or set it
+
         const taxRate = 0.19; // 19%
         const subtotalBase = taxableAmount / (1 + taxRate);
         const taxAmount = taxableAmount - subtotalBase;
@@ -303,7 +319,6 @@ document.addEventListener('DOMContentLoaded', () => {
         taxEl.textContent = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(taxAmount);
         totalEl.textContent = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(grandTotal);
 
-        // Store totals on checkout dataset
         checkoutBtn.dataset.subtotal = subtotalBase.toFixed(2);
         checkoutBtn.dataset.discount = discountAmount.toFixed(2);
         checkoutBtn.dataset.tax = taxAmount.toFixed(2);
@@ -356,19 +371,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const checkoutData = {
             customer_id: customerSelect.value,
-            subtotal: parseFloat(checkoutBtn.dataset.subtotal),
             discount: parseFloat(checkoutBtn.dataset.discount),
-            tax_rate: 19.00, // 19%
-            tax_amount: parseFloat(checkoutBtn.dataset.tax),
-            total: parseFloat(checkoutBtn.dataset.total),
+            tax_rate: 19.00,
             payment_method: payMethodSelect.value,
             amount_paid: parseFloat(amountPaidInput.value),
             reference: refNumInput.value,
             items: cart.map(item => ({
                 id: item.id,
                 qty: item.qty,
-                price: item.price,
-                cost: item.cost
+                discount_pct: parseFloat(item.discount_pct) || 0
             }))
         };
 

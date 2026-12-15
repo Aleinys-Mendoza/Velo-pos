@@ -3,6 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.utils import timezone
 from django.db.models import Sum
+from decimal import Decimal
 from cash.models import CashRegister, CashSession, CashMovement
 from sales.models import Payment
 from accounts.models import Branch
@@ -45,10 +46,10 @@ def cash_control(request):
         ).aggregate(total=Sum('amount'))['total'] or 0.00
         
         # Extra adjustments
-        extra_in = CashMovement.objects.filter(cash_session=active_session, movement_type='IN').aggregate(total=Sum('amount'))['total'] or 0.00
-        extra_out = CashMovement.objects.filter(cash_session=active_session, movement_type='OUT').aggregate(total=Sum('amount'))['total'] or 0.00
+        extra_in = CashMovement.objects.filter(cash_session=active_session, movement_type='IN').aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
+        extra_out = CashMovement.objects.filter(cash_session=active_session, movement_type='OUT').aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
 
-        expected_cash = float(active_session.initial_amount) + float(sales_cash_val) + float(extra_in) - float(extra_out)
+        expected_cash = Decimal(str(active_session.initial_amount)) + Decimal(str(sales_cash_val)) + Decimal(str(extra_in)) - Decimal(str(extra_out))
         sales_total_count = active_session.sales.count()
 
     # Registers list
@@ -75,9 +76,13 @@ def cash_open(request):
     if request.method == 'POST':
         user = request.user
         register_id = request.POST.get('cash_register')
-        initial_amount = float(request.POST.get('initial_amount', 0.00))
+        initial_amount = Decimal(str(request.POST.get('initial_amount', 0) or 0))
+        if initial_amount < 0:
+            messages.error(request, "El monto inicial no puede ser negativo.")
+            return redirect('cash_control')
 
-        register = get_object_or_404(CashRegister, id=register_id, branch=user.branch)
+        branch = user.branch or (Branch.objects.filter(company=user.company).first() if user.company else None)
+        register = get_object_or_404(CashRegister, id=register_id, branch=branch)
 
         # Check existing open
         existing = CashSession.objects.filter(cash_register=register, user=user, status='OPEN').first()
@@ -106,18 +111,16 @@ def cash_close(request, session_id):
         user = request.user
         session = get_object_or_404(CashSession, id=session_id, user=user, status='OPEN')
 
-        counted_amount = float(request.POST.get('counted_amount', 0.00))
+        counted_amount = Decimal(str(request.POST.get('counted_amount', 0) or 0))
 
-        # Re-calculate expected cash
         sales_cash_val = Payment.objects.filter(
             sale__cash_session=session,
             payment_method='CASH'
-        ).aggregate(total=Sum('amount'))['total'] or 0.00
-        
-        extra_in = CashMovement.objects.filter(cash_session=session, movement_type='IN').aggregate(total=Sum('amount'))['total'] or 0.00
-        extra_out = CashMovement.objects.filter(cash_session=session, movement_type='OUT').aggregate(total=Sum('amount'))['total'] or 0.00
+        ).aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
+        extra_in = CashMovement.objects.filter(cash_session=session, movement_type='IN').aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
+        extra_out = CashMovement.objects.filter(cash_session=session, movement_type='OUT').aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
 
-        expected_cash = float(session.initial_amount) + float(sales_cash_val) + float(extra_in) - float(extra_out)
+        expected_cash = Decimal(str(session.initial_amount)) + Decimal(str(sales_cash_val)) + Decimal(str(extra_in)) - Decimal(str(extra_out))
 
         session.expected_amount = expected_cash
         session.counted_amount = counted_amount
@@ -146,8 +149,15 @@ def cash_movement(request, session_id):
         session = get_object_or_404(CashSession, id=session_id, user=user, status='OPEN')
 
         movement_type = request.POST.get('movement_type')
-        amount = float(request.POST.get('amount', 0.00))
-        reason = request.POST.get('reason', '')
+        try:
+            amount = Decimal(str(request.POST.get('amount', 0) or 0))
+        except Exception:
+            amount = Decimal('0')
+        reason = (request.POST.get('reason') or '').strip()
+
+        if movement_type not in ('IN', 'OUT') or amount <= 0:
+            messages.error(request, "Movimiento inválido.")
+            return redirect('cash_control')
 
         CashMovement.objects.create(
             cash_session=session,

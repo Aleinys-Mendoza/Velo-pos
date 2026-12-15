@@ -67,6 +67,10 @@ def purchase_create(request):
             prod_id = product_ids[i]
             qty = int(quantities[i])
             cost_unit = float(costs[i])
+            if qty <= 0 or cost_unit < 0:
+                transaction.set_rollback(True)
+                messages.error(request, "Cantidad/costo inválidos en la compra.")
+                return redirect('purchase_create')
             subtotal_item = qty * cost_unit
 
             product = get_object_or_404(Product, id=prod_id, company=company)

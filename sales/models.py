@@ -53,6 +53,7 @@ class SaleDetail(models.Model):
     quantity = models.IntegerField(verbose_name="Cantidad")
     price = models.DecimalField(max_digits=12, decimal_places=2, verbose_name="Precio de Venta (Histórico)")
     cost = models.DecimalField(max_digits=12, decimal_places=2, verbose_name="Costo de Compra (Histórico)")
+    discount = models.DecimalField(max_digits=12, decimal_places=2, default=0.00, verbose_name="Descuento")
     subtotal = models.DecimalField(max_digits=12, decimal_places=2, verbose_name="Subtotal")
 
     class Meta:

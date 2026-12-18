@@ -1,3 +1,4 @@
+{% load money %}
 {% extends 'base.html' %}
 {% load static %}
 
@@ -44,12 +45,12 @@
                                 <div style="font-size: 11px; color: var(--text-muted);">Cód: {{ detail.product.code }}</div>
                             </td>
                             <td>{{ detail.quantity }}</td>
-                            <td>${{ detail.price|floatformat:0 }}</td>
-                            <td>${{ detail.cost|floatformat:0 }}</td>
-                            <td><strong>${{ detail.subtotal|floatformat:0 }}</strong></td>
+                            <td>${{ detail.price|money }}</td>
+                            <td>${{ detail.cost|money }}</td>
+                            <td><strong>${{ detail.subtotal|money }}</strong></td>
                             <td style="color: var(--color-success-dark);">
                                 +${% widthratio detail.price|floatformat:0|add:0 1 detail.quantity as price_x_qty %}
-                                {{ detail.price|floatformat:2 }}
+                                {{ detail.price|money }}
                             </td>
                         </tr>
                         {% endfor %}
@@ -79,7 +80,7 @@
                                     {{ payment.get_payment_method_display }}
                                 </span>
                             </td>
-                            <td><strong>${{ payment.amount|floatformat:0 }}</strong></td>
+                            <td><strong>${{ payment.amount|money }}</strong></td>
                             <td>{{ payment.reference|default:"—" }}</td>
                             <td>{{ payment.created_at|date:"d/m/Y H:i" }}</td>
                         </tr>
@@ -98,21 +99,21 @@
             <div style="display: flex; flex-direction: column; gap: 12px;">
                 <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border-color);">
                     <span style="color: var(--text-muted);">Subtotal Base</span>
-                    <span>${{ sale.subtotal|floatformat:0 }}</span>
+                    <span>${{ sale.subtotal|money }}</span>
                 </div>
                 {% if sale.discount %}
                 <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border-color);">
                     <span style="color: var(--text-muted);">Descuento</span>
-                    <span style="color: var(--color-danger);">-${{ sale.discount|floatformat:0 }}</span>
+                    <span style="color: var(--color-danger);">-${{ sale.discount|money }}</span>
                 </div>
                 {% endif %}
                 <div style="display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border-color);">
                     <span style="color: var(--text-muted);">IVA ({{ sale.tax_rate }}%)</span>
-                    <span>${{ sale.tax_amount|floatformat:0 }}</span>
+                    <span>${{ sale.tax_amount|money }}</span>
                 </div>
                 <div style="display: flex; justify-content: space-between; padding: 12px 0; background-color: var(--color-primary-light); margin: 0 -8px; padding: 12px 8px; border-radius: var(--radius-sm);">
                     <span style="font-weight: 700; font-size: 16px;">Total Pagado</span>
-                    <span style="font-weight: 800; font-size: 20px; color: var(--color-primary);">${{ sale.total|floatformat:0 }}</span>
+                    <span style="font-weight: 800; font-size: 20px; color: var(--color-primary);">${{ sale.total|money }}</span>
                 </div>
             </div>
         </div>

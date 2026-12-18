@@ -110,6 +110,11 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    function formatCOP(value) {
+        const n = Math.round(Number(value) || 0);
+        return '$' + n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
     // Helper: Render product grid matching current filters
     function renderProducts() {
         productsGrid.innerHTML = '';
@@ -133,7 +138,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const stockClass = isLowStock ? 'pos-product-stock low-stock' : 'pos-product-stock';
             
             // Format currency in COP or typical local currency (we'll format simply with $)
-            const priceFormatted = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(product.sale_price);
+            const priceFormatted = formatCOP(product.sale_price);
 
             card.innerHTML = `
                 <div class="pos-product-image">
@@ -280,8 +285,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const itemSubtotal = lineBase - lineDisc;
             subtotal += itemSubtotal;
 
-            const priceFormatted = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(item.price);
-            const subtotalFormatted = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(itemSubtotal);
+            const priceFormatted = formatCOP(item.price);
+            const subtotalFormatted = formatCOP(itemSubtotal);
 
             const row = document.createElement('div');
             row.className = 'pos-cart-item';
@@ -319,10 +324,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const taxAmount = netTotal - baseAmount;
 
         cartCount.textContent = totalItems;
-        subtotalEl.textContent = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(baseAmount);
-        discountEl.textContent = '-' + new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(safeDiscount);
-        taxEl.textContent = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(taxAmount);
-        totalEl.textContent = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(netTotal);
+        subtotalEl.textContent = formatCOP(baseAmount);
+        discountEl.textContent = '-' + formatCOP(safeDiscount);
+        taxEl.textContent = formatCOP(taxAmount);
+        totalEl.textContent = formatCOP(netTotal);
 
         checkoutBtn.dataset.subtotal = baseAmount.toFixed(2);
         checkoutBtn.dataset.discount = safeDiscount.toFixed(2);
@@ -334,7 +339,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Checkout: Open Pay Modal
     checkoutBtn.addEventListener('click', () => {
         const grandTotalVal = parseFloat(checkoutBtn.dataset.total);
-        payTotalEl.textContent = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(grandTotalVal);
+        payTotalEl.textContent = formatCOP(grandTotalVal);
         amountPaidInput.value = grandTotalVal.toFixed(0);
         amountPaidInput.focus();
         updateChange();
@@ -352,7 +357,7 @@ document.addEventListener('DOMContentLoaded', () => {
             changeEl.style.color = 'var(--color-danger)';
             submitSaleBtn.disabled = true;
         } else {
-            changeEl.textContent = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(change);
+            changeEl.textContent = formatCOP(change);
             changeEl.style.color = 'var(--color-success-dark)';
             submitSaleBtn.disabled = false;
         }

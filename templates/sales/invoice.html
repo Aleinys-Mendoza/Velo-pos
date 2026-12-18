@@ -1,3 +1,4 @@
+{% load money %}
 {% load static %}
 <!DOCTYPE html>
 <html lang="es">
@@ -204,30 +205,30 @@
         <div class="product-line">
             <div class="product-info">
                 <div class="product-name">{{ detail.product.name }}</div>
-                <div class="product-qty">{{ detail.quantity }} × ${{ detail.price|floatformat:0 }}</div>
+                <div class="product-qty">{{ detail.quantity }} × ${{ detail.price|money }}</div>
             </div>
-            <div class="product-price">${{ detail.subtotal|floatformat:0 }}</div>
+            <div class="product-price">${{ detail.subtotal|money }}</div>
         </div>
         {% endfor %}
 
         <div class="totals-section">
             <div class="total-row">
                 <span>Subtotal</span>
-                <span>${{ sale.subtotal|floatformat:0 }}</span>
+                <span>${{ sale.subtotal|money }}</span>
             </div>
             {% if sale.discount > 0 %}
             <div class="total-row">
                 <span>Descuento</span>
-                <span style="color: #e53935;">-${{ sale.discount|floatformat:0 }}</span>
+                <span style="color: #e53935;">-${{ sale.discount|money }}</span>
             </div>
             {% endif %}
             <div class="total-row">
-                <span>IVA ({{ sale.tax_rate|floatformat:0 }}%)</span>
-                <span>${{ sale.tax_amount|floatformat:0 }}</span>
+                <span>IVA ({{ sale.tax_rate|money }}%)</span>
+                <span>${{ sale.tax_amount|money }}</span>
             </div>
             <div class="total-row grand">
                 <span>Total Pagado</span>
-                <span>${{ sale.total|floatformat:0 }}</span>
+                <span>${{ sale.total|money }}</span>
             </div>
         </div>
 

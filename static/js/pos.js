@@ -379,6 +379,8 @@ document.addEventListener('DOMContentLoaded', () => {
     submitSaleBtn.addEventListener('click', () => {
         submitSaleBtn.disabled = true;
         submitSaleBtn.textContent = 'Procesando...';
+        // Abrir ventana antes del fetch para evitar bloqueo de popups; se carga al confirmar la venta.
+        const printWindow = window.open('', '_blank', 'width=420,height=700');
 
         const checkoutData = {
             customer_id: customerSelect.value,
@@ -422,18 +424,25 @@ document.addEventListener('DOMContentLoaded', () => {
         .then(response => response.json())
         .then(data => {
             if (data.success) {
+                const invoiceUrl = `/sales/invoice/${data.sale_id}/?autoprint=1`;
+                if (printWindow && !printWindow.closed) {
+                    printWindow.location = invoiceUrl;
+                } else {
+                    window.open(invoiceUrl, '_blank', 'width=420,height=700');
+                }
+
                 // Clear cart
                 cart = [];
                 updateCartUI();
                 window.ModalUtil.close('paymentModal');
 
-                // Success toast with print option
+                // Aviso de éxito (la factura ya se envió a imprimir)
                 iziToast.show({
                     title: '¡Venta realizada con éxito!',
-                    message: 'El comprobante se generó correctamente.',
+                    message: 'Factura generada y enviada a impresión.',
                     messageColor: '#ffffff',
                     position: 'topRight',
-                    timeout: 8000,
+                    timeout: 5000,
                     color: 'green',
                     iconUrl: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ffffff'><path d='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z'/></svg>",
                     closeOnClick: true,
@@ -441,17 +450,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     progressBar: true,
                     transitionIn: 'fadeInUp',
                     transitionOut: 'fadeOut',
-                    buttons: [
-                        ['<button style="background:#ffffff;color:#16a34a;border:0;padding:8px 14px;font-size:13px;font-weight:600;border-radius:6px;cursor:pointer;">Imprimir</button>', function (instance, toast) {
-                            window.open(`/sales/invoice/${data.sale_id}/?autoprint=1`, '_blank', 'width=420,height=700');
-                            instance.hide({ transitionOut: 'fadeOut' }, toast, 'button');
-                        }, false]
-                    ],
                     onClosing: function() {
                         location.reload();
                     }
                 });
             } else {
+                if (printWindow && !printWindow.closed) printWindow.close();
                 iziToast.error({
                     message: 'Error al realizar la venta: ' + data.error,
                     messageColor: '#ffffff',
@@ -469,6 +473,7 @@ document.addEventListener('DOMContentLoaded', () => {
         })
         .catch(error => {
             console.error('Checkout error:', error);
+            if (printWindow && !printWindow.closed) printWindow.close();
             iziToast.error({
                 message: 'Ocurrió un error en el servidor al procesar el checkout.',
                 messageColor: '#ffffff',

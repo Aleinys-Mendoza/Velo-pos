@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
+{% load money %}
 
 {% block title %}Productos{% endblock %}
 
@@ -67,8 +68,8 @@
                         <span style="font-size: 12px; color: var(--text-muted);">{{ product.brand|default:"Sin Marca" }}</span>
                     </td>
                     <td>{{ product.category.name|default:"General" }}</td>
-                    <td>${{ product.purchase_price }}</td>
-                    <td><strong>${{ product.sale_price }}</strong></td>
+                    <td>${{ product.purchase_price|money }}</td>
+                    <td><strong>${{ product.sale_price|money }}</strong></td>
                     <td>
                         <div style="display: flex; flex-direction: column; gap: 4px; font-size: 12px;">
                             {% for stock in product.stocks.all %}

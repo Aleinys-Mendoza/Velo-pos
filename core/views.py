@@ -40,19 +40,16 @@ def dashboard(request):
     today_sales_count = sales_query.count()
 
     # 2. Total revenue today
-    today_revenue_val = sales_query.aggregate(total_sum=Sum('total'))['total_sum'] or 0.00
-    today_revenue = f"{today_revenue_val:,.0f}"
+    today_revenue = sales_query.aggregate(total_sum=Sum('total'))['total_sum'] or 0
 
     # 3. Products with low stock
     low_stock_count = stock_query.filter(stock__lte=models.F('min_stock')).count()
 
-    # 4. Profit Margin today (Revenue - purchase cost)
-    # We sum the quantity * (price - cost) for all details of today's sales
+    # 4. Profit Margin today (Revenue - cost)
     details_query = SaleDetail.objects.filter(sale__in=sales_query)
-    today_profit_val = 0.00
+    today_profit = 0
     for detail in details_query:
-        today_profit_val += float(detail.quantity) * (float(detail.price) - float(detail.cost))
-    today_profit = f"{today_profit_val:,.0f}"
+        today_profit += float(detail.quantity) * (float(detail.price) - float(detail.cost))
 
     # 5. Weekly Sales graph data (last 7 days)
     weekly_sales = []
@@ -76,7 +73,7 @@ def dashboard(request):
             
         weekly_sales.append({
             'label': day_date.strftime('%a'), # Mon, Tue...
-            'total': f"{day_total:,.0f}",
+            'total': day_total,
             'value': day_total
         })
 

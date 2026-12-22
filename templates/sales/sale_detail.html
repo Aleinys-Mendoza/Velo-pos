@@ -49,8 +49,7 @@
                             <td>${{ detail.cost|money }}</td>
                             <td><strong>${{ detail.subtotal|money }}</strong></td>
                             <td style="color: var(--color-success-dark);">
-                                +${% widthratio detail.price|floatformat:0|add:0 1 detail.quantity as price_x_qty %}
-                                {{ detail.price|money }}
+                                ${{ detail.line_profit|money }}
                             </td>
                         </tr>
                         {% endfor %}

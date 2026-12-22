@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
+{% load money %}
 
 {% block title %}Reportes Financieros {% endblock %}
 
@@ -49,7 +50,7 @@
     <div class="card" style="text-align: center;">
         <span style="font-size: 13px; color: var(--text-muted); display: block; font-weight: 500;">Ingreso Total (Ventas)</span>
         <span style="font-size: 32px; font-weight: 800; color: var(--color-primary-dark); display: block; margin: 12px 0;">
-            ${{ total_revenue }}
+            ${{ total_revenue|money }}
         </span>
         <span style="font-size: 11px; color: var(--text-muted);">Monto acumulado facturado</span>
     </div>
@@ -58,7 +59,7 @@
     <div class="card" style="text-align: center;">
         <span style="font-size: 13px; color: var(--text-muted); display: block; font-weight: 500;">Costo de Mercancía Vendida</span>
         <span style="font-size: 32px; font-weight: 800; color: var(--color-danger); display: block; margin: 12px 0;">
-            ${{ total_cost }}
+            ${{ total_cost|money }}
         </span>
         <span style="font-size: 11px; color: var(--text-muted);">Costo de adquisición de productos</span>
     </div>
@@ -67,7 +68,7 @@
     <div class="card" style="text-align: center;">
         <span style="font-size: 13px; color: var(--text-muted); display: block; font-weight: 500;">Ganancia Bruta Estimada</span>
         <span style="font-size: 32px; font-weight: 800; color: var(--color-success-dark); display: block; margin: 12px 0;">
-            ${{ total_profit }}
+            ${{ total_profit|money }}
         </span>
         <span style="font-size: 11px; color: var(--text-muted);">Margen total obtenido</span>
     </div>
@@ -91,7 +92,7 @@
                     <tr>
                         <td><strong>{{ pm.get_method_display }}</strong></td>
                         <td style="text-align: right;">{{ pm.count }}</td>
-                        <td style="text-align: right; font-weight: 700; color: var(--color-success-dark);">${{ pm.total }}</td>
+                        <td style="text-align: right; font-weight: 700; color: var(--color-success-dark);">${{ pm.total|money }}</td>
                     </tr>
                     {% empty %}
                     <tr>
@@ -161,7 +162,7 @@
                             <span class="status-badge danger">Egreso</span>
                         {% endif %}
                     </td>
-                    <td><strong>${{ move.amount }}</strong></td>
+                    <td><strong>${{ move.amount|money }}</strong></td>
                     <td>{{ move.reason }}</td>
                     <td>{{ move.user.username }}</td>
                 </tr>

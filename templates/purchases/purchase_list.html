@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
+{% load money %}
 
 {% block title %}Compras {% endblock %}
 
@@ -44,7 +45,7 @@
                     <td>{{ purchase.branch.name }}</td>
                     <td>{{ purchase.user.username }}</td>
                     <td>{{ purchase.created_at|date:"d/m/Y H:i" }}</td>
-                    <td style="text-align: right; font-weight: 700; color: var(--color-danger-dark);">${{ purchase.total }}</td>
+                    <td style="text-align: right; font-weight: 700; color: var(--color-danger-dark);">${{ purchase.total|money }}</td>
                 </tr>
                 {% empty %}
                 <tr>

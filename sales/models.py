@@ -60,6 +60,10 @@ class SaleDetail(models.Model):
         verbose_name = "Detalle de Venta"
         verbose_name_plural = "Detalles de Ventas"
 
+    @property
+    def line_profit(self):
+        return (self.price * self.quantity) - self.discount - (self.cost * self.quantity)
+
     def __str__(self):
         return f"{self.product.name} ({self.quantity}) @ {self.price} - Venta #{self.sale_id}"
 

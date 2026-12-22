@@ -58,19 +58,16 @@ def reports_dashboard(request):
         cash_moves_query = cash_moves_query.filter(cash_session__cash_register__branch_id=branch_id)
 
     # 1. Total revenue (total cobrado, IVA incluido)
-    total_revenue_val = sales_query.aggregate(total_sum=Sum('total'))['total_sum'] or 0
-    total_revenue = f"{float(total_revenue_val):,.0f}"
+    total_revenue = sales_query.aggregate(total_sum=Sum('total'))['total_sum'] or 0
 
     # 2. Cost and margins (ganancia = ventas sin IVA - costo)
     total_base_val = sales_query.aggregate(total_sum=Sum('subtotal'))['total_sum'] or 0
     details_query = SaleDetail.objects.filter(sale__in=sales_query)
-    total_cost_val = 0.0
+    total_cost = 0
     for d in details_query:
-        total_cost_val += float(d.quantity) * float(d.cost)
-    total_cost = f"{total_cost_val:,.0f}"
+        total_cost += float(d.quantity) * float(d.cost)
 
-    total_profit_val = float(total_base_val) - total_cost_val
-    total_profit = f"{total_profit_val:,.0f}"
+    total_profit = float(total_base_val) - float(total_cost)
 
     # 3. Payments by method
     # Since we can have multiple payments for a sale, let's group payments linked to the filtered sales
@@ -86,7 +83,7 @@ def reports_dashboard(request):
         payment_methods.append({
             'get_method_display': method_choices.get(pm['payment_method'], pm['payment_method']),
             'count': pm['count'],
-            'total': f"{pm['total']:,.0f}"
+            'total': pm['total'] or 0
         })
 
     # 4. Out of stock products

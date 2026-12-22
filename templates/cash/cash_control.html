@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
+{% load money %}
 
 {% block title %}Control de Caja{% endblock %}
 
@@ -31,12 +32,12 @@
                 
                 <div style="background-color: var(--color-bg); padding: 16px; border-radius: var(--radius-md);">
                     <span style="font-size: 12px; color: var(--text-muted); display: block;">Monto Inicial Apertura</span>
-                    <strong style="font-size: 18px; color: var(--color-primary-dark);">${{ active_session.initial_amount }}</strong>
+                    <strong style="font-size: 18px; color: var(--color-primary-dark);">${{ active_session.initial_amount|money }}</strong>
                 </div>
 
                 <div style="background-color: var(--color-bg); padding: 16px; border-radius: var(--radius-md);">
                     <span style="font-size: 12px; color: var(--text-muted); display: block;">Monto Esperado Actual</span>
-                    <strong style="font-size: 18px; color: var(--color-success-dark);">${{ expected_cash }}</strong>
+                    <strong style="font-size: 18px; color: var(--color-success-dark);">${{ expected_cash|money }}</strong>
                     <span style="font-size: 10px; display: block; color: var(--text-muted); margin-top: 4px;">(Apertura + Ventas Efectivo + Ingresos - Egresos)</span>
                 </div>
             </div>
@@ -44,8 +45,8 @@
             <!-- Quick stats breakdown -->
             <div style="display: flex; gap: 24px; margin-top: 24px; font-size: 13px; color: var(--text-muted);">
                 <span>Ventas registradas: <strong>{{ sales_total_count }}</strong></span>
-                <span>Ingresos extras: <strong>${{ extra_in }}</strong></span>
-                <span>Retiros extras: <strong>${{ extra_out }}</strong></span>
+                <span>Ingresos extras: <strong>${{ extra_in|money }}</strong></span>
+                <span>Retiros extras: <strong>${{ extra_out|money }}</strong></span>
             </div>
         </div>
         
@@ -158,13 +159,13 @@
                     <td>{{ session.user.username }}</td>
                     <td>{{ session.opened_at|date:"d/m H:i" }}</td>
                     <td>{{ session.closed_at|date:"d/m H:i"|default:"-" }}</td>
-                    <td>${{ session.initial_amount }}</td>
-                    <td>${{ session.counted_amount }}</td>
-                    <td>${{ session.expected_amount }}</td>
+                    <td>${{ session.initial_amount|money }}</td>
+                    <td>${{ session.counted_amount|money }}</td>
+                    <td>${{ session.expected_amount|money }}</td>
                     <td>
                         {% if session.status == 'CLOSED' %}
                             <strong {% if session.difference < 0 %}style="color: var(--color-danger);"{% elif session.difference > 0 %}style="color: var(--color-warning);"{% else %}style="color: var(--color-success-dark);"{% endif %}>
-                                ${{ session.difference }}
+                                ${{ session.difference|money }}
                             </strong>
                         {% else %}
                             -

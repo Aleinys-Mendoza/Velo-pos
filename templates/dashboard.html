@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
+{% load money %}
 {% load perm_tags %}
 
 {% block title %}Dashboard{% endblock %}
@@ -53,7 +54,7 @@
         </div>
         <div class="summary-card-info">
             <span class="summary-card-label">Ingresos Diarios</span>
-            <span class="summary-card-value">${{ today_revenue }}</span>
+            <span class="summary-card-value">${{ today_revenue|money }}</span>
         </div>
     </div>
 
@@ -75,7 +76,7 @@
         </div>
         <div class="summary-card-info">
             <span class="summary-card-label">Ganancia del Día</span>
-            <span class="summary-card-value">${{ today_profit }}</span>
+            <span class="summary-card-value">${{ today_profit|money }}</span>
         </div>
     </div>
 </div>
@@ -88,7 +89,7 @@
             {% for day in weekly_sales %}
                 <div class="chart-bar-wrapper">
                     <div class="chart-bar" style="height: {{ day.percentage }}%;">
-                        <div class="chart-bar-tooltip">${{ day.total }}</div>
+                        <div class="chart-bar-tooltip">${{ day.total|money }}</div>
                     </div>
                     <span class="chart-bar-label">{{ day.label }}</span>
                 </div>

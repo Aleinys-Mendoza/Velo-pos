@@ -66,10 +66,10 @@ def cash_control(request):
 
     context = {
         'active_session': active_session,
-        'expected_cash': f"{expected_cash:,.2f}",
+        'expected_cash': expected_cash,
         'sales_total_count': sales_total_count,
-        'extra_in': f"{extra_in:,.2f}",
-        'extra_out': f"{extra_out:,.2f}",
+        'extra_in': extra_in,
+        'extra_out': extra_out,
         'registers': registers,
         'recent_sessions': recent_sessions
     }

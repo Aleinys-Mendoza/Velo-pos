@@ -5,7 +5,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}VelosPOS{% endblock %}</title>
+    <title>{% block title %}EdnyTatto{% endblock %}</title>
     
     <!-- Google Fonts Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -25,8 +25,10 @@
         <!-- Sidebar Navigation -->
         <aside class="app-sidebar" id="appSidebar">
             <div class="sidebar-header">
-                <div class="sidebar-logo-icon">V</div>
-                <span class="sidebar-title">VelosPOS</span>
+                <div class="sidebar-logo-icon">
+                    <img src="{% static 'img/edny-logo.jpeg' %}" alt="EdnyTatto">
+                </div>
+                <span class="sidebar-title">EdnyTatto</span>
             </div>
             
             <nav class="sidebar-nav">
@@ -114,7 +116,7 @@
             </nav>
             
             <div class="sidebar-footer">
-                <span>VelosPos v1.0</span>
+                <span>EdnyTatto v1.0</span>
             </div>
         </aside>
         

@@ -19,7 +19,7 @@ class Command(BaseCommand):
         company, created = Company.objects.get_or_create(
             tax_id="900.123.456-7",
             defaults={
-                'name': "VelocePOS Corp S.A.S.",
+                'name': "EdnyTatto Corp S.A.S.",
                 'phone': "+57 (601) 555-0199",
                 'address': "Avenida Central #45-12, Bogotá, Colombia"
             }
@@ -117,7 +117,7 @@ class Command(BaseCommand):
 
         # 5. Create default Admin User
         admin_username = "admin"
-        admin_email = "admin@velocepos.com"
+        admin_email = "admin@ednytatto.com"
         admin_pass = "admin123"
 
         admin_user = User.objects.filter(username=admin_username).first()
@@ -161,7 +161,7 @@ class Command(BaseCommand):
             defaults={
                 'name': "Cliente General",
                 'phone': "000-000-0000",
-                'email': "general@velocepos.com",
+                'email': "general@ednytatto.com",
                 'address': "Ventas de mostrador"
             }
         )

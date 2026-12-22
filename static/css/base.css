@@ -1,19 +1,30 @@
 /* ==========================================================================
-   DESIGN SYSTEM & VARIABLES (Navy/Emerald Premium Palette)
+   DESIGN SYSTEM & VARIABLES (EdnyTatto Palette)
    ========================================================================== */
 :root {
     /* Color Palette */
     --color-bg: #f8fafc;
     --color-surface: #ffffff;
     --color-surface-hover: #f1f5f9;
+
+    /* EdnyTatto Brand */
+    --brand-yellow: #eed94c;
+    --brand-yellow-soft: #fff9d6;
+    --brand-charcoal: #38393e;
+    --brand-charcoal-light: #4a4b50;
+    --brand-charcoal-deep: #2e2f33;
+    --brand-copper: #b47033;
+    --brand-copper-dark: #8a5524;
+    --brand-copper-darker: #6f421c;
+    --brand-copper-soft: #f7ede5;
     
-    /* Blues (Brand & Structure) */
-    --color-primary: #3b82f6;
-    --color-primary-dark: #1d4ed8;
-    --color-primary-light: #eff6ff;
-    --color-navy-dark: #0f172a;
-    --color-navy-med: #1e293b;
-    --color-navy-light: #334155;
+    /* Brand aliases used by existing components */
+    --color-primary: var(--brand-copper-dark);
+    --color-primary-dark: var(--brand-copper-darker);
+    --color-primary-light: var(--brand-copper-soft);
+    --color-navy-dark: var(--brand-charcoal);
+    --color-navy-med: var(--brand-charcoal-light);
+    --color-navy-light: #5a5b60;
     
     /* Semantic Colors */
     --color-success: #10b981;
@@ -102,15 +113,28 @@ a:hover {
 }
 
 .sidebar-logo-icon {
-    width: 36px;
-    height: 36px;
-    background-color: var(--color-success);
-    border-radius: var(--radius-sm);
+    position: relative;
+    width: 38px;
+    height: 38px;
+    background-color: var(--color-surface);
+    border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-weight: 700;
-    font-size: 20px;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.sidebar-logo-icon img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 2px;
+    box-sizing: border-box;
+    object-fit: contain;
+    border-radius: 50%;
+    display: block;
 }
 
 .sidebar-title {
@@ -157,9 +181,9 @@ a:hover {
 .sidebar-footer {
     padding: 16px 24px;
     border-top: 1px solid var(--color-navy-light);
-    background-color: #0b0f19;
+    background-color: var(--brand-charcoal-deep);
     font-size: 13px;
-    color: #64748b;
+    color: #a8a9ad;
 }
 
 /* Main Layout */
@@ -203,8 +227,9 @@ a:hover {
 }
 
 .branch-indicator {
-    background-color: var(--color-primary-light);
-    color: var(--color-primary-dark);
+    background-color: var(--brand-yellow-soft);
+    color: var(--brand-charcoal);
+    border: 1px solid rgba(180,112,51,0.25);
     padding: 6px 12px;
     border-radius: 50px;
     font-size: 13px;
@@ -223,8 +248,9 @@ a:hover {
     width: 40px;
     height: 40px;
     border-radius: 50%;
-    background-color: var(--color-navy-med);
-    color: var(--text-white);
+    background-color: var(--brand-copper-soft);
+    color: var(--brand-copper-dark);
+    border: 1px solid var(--brand-copper);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -263,6 +289,8 @@ a:hover {
     align-items: center;
     justify-content: space-between;
     margin-bottom: 28px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--brand-copper-soft);
 }
 
 .page-title {
@@ -375,7 +403,7 @@ a:hover {
 }
 
 .data-table tr:hover {
-    background-color: var(--color-bg);
+    background-color: var(--brand-yellow-soft);
 }
 
 .status-badge {

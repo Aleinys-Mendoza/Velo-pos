@@ -5,7 +5,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ticket #{{ sale.id }} - {{ sale.branch.company.name }}</title>
+    <title>Ticket #{{ sale.id }} - EdnyTatto</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
@@ -31,24 +31,38 @@
         }
 
         .invoice-header {
-            background: linear-gradient(135deg, #1a2c5b 0%, #2b4590 100%);
+            background: linear-gradient(135deg, #38393E 0%, #4A4B50 100%);
             color: white;
+            border-top: 4px solid #EED94C;
             padding: 18px 14px 16px;
             text-align: center;
         }
 
         .company-logo {
-            width: 40px;
-            height: 40px;
-            background: rgba(255,255,255,0.15);
-            border-radius: 10px;
+            position: relative;
+            width: 46px;
+            height: 46px;
+            background: #ffffff;
+            border-radius: 50%;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 18px;
-            font-weight: 800;
+            overflow: hidden;
             margin: 0 auto 8px;
-            border: 2px solid rgba(255,255,255,0.3);
+            border: 2px solid #EED94C;
+            box-sizing: border-box;
+        }
+
+        .company-logo img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            padding: 3px;
+            box-sizing: border-box;
+            object-fit: contain;
+            border-radius: 50%;
+            display: block;
         }
 
         .company-name { font-size: 16px; font-weight: 800; letter-spacing: -0.3px; }
@@ -56,8 +70,8 @@
 
         .invoice-badge {
             display: inline-block;
-            background: rgba(255,255,255,0.2);
-            border: 1px solid rgba(255,255,255,0.35);
+            background: rgba(238,217,76,0.18);
+            border: 1px solid rgba(238,217,76,0.65);
             border-radius: 20px;
             padding: 3px 12px;
             font-size: 11px;
@@ -87,7 +101,7 @@
             margin-bottom: 2px;
         }
 
-        .meta-item span { font-size: 11px; font-weight: 600; color: #1a2c5b; }
+        .meta-item span { font-size: 11px; font-weight: 600; color: #38393E; }
 
         .section-title {
             font-size: 9px;
@@ -108,12 +122,12 @@
         }
         .product-line:last-child { border-bottom: none; }
         .product-info { flex: 1; }
-        .product-name { font-size: 11px; font-weight: 600; color: #1a2c5b; }
+        .product-name { font-size: 11px; font-weight: 600; color: #38393E; }
         .product-qty { font-size: 10px; color: #8894a6; margin-top: 2px; }
-        .product-price { font-size: 12px; font-weight: 700; color: #1a2c5b; white-space: nowrap; }
+        .product-price { font-size: 12px; font-weight: 700; color: #38393E; white-space: nowrap; }
 
         .totals-section {
-            background: #f7f9fc;
+            background: #f7ede5;
             border-radius: 8px;
             padding: 10px 12px;
             margin-top: 12px;
@@ -121,15 +135,15 @@
 
         .total-row { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; }
         .total-row span:first-child { font-size: 11px; color: #6b7c93; }
-        .total-row span:last-child { font-size: 11px; font-weight: 600; color: #1a2c5b; }
-        .total-row.grand { border-top: 1px solid #1a2c5b; margin-top: 8px; padding-top: 8px; }
-        .total-row.grand span:first-child { font-size: 12px; font-weight: 700; color: #1a2c5b; }
-        .total-row.grand span:last-child { font-size: 16px; font-weight: 800; color: #1a2c5b; }
+        .total-row span:last-child { font-size: 11px; font-weight: 600; color: #38393E; }
+        .total-row.grand { border-top: 1px solid #B47033; margin-top: 8px; padding-top: 8px; }
+        .total-row.grand span:first-child { font-size: 12px; font-weight: 700; color: #38393E; }
+        .total-row.grand span:last-child { font-size: 16px; font-weight: 800; color: #38393E; }
 
         .payment-chip {
             display: inline-block;
-            background: #e8f5e9;
-            color: #2e7d32;
+            background: #f7ede5;
+            color: #8a5524;
             border-radius: 20px;
             padding: 4px 10px;
             font-size: 10px;
@@ -144,8 +158,8 @@
         }
 
         .barcode-placeholder { display: flex; justify-content: center; gap: 1px; margin: 0 auto 8px; width: fit-content; }
-        .barcode-bar { background: #1a2c5b; border-radius: 1px; }
-        .thank-you { font-size: 12px; font-weight: 700; color: #1a2c5b; margin-bottom: 4px; }
+        .barcode-bar { background: #38393E; border-radius: 1px; }
+        .thank-you { font-size: 12px; font-weight: 700; color: #38393E; margin-bottom: 4px; }
         .footer-sub { font-size: 9px; color: #8894a6; }
 
         .print-bar { display: flex; gap: 12px; margin-bottom: 16px; width: 80mm; max-width: 100%; }
@@ -153,8 +167,8 @@
             flex: 1; padding: 10px; border: none; border-radius: 8px;
             font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 700; cursor: pointer;
         }
-        .btn-print.primary { background: #2b4590; color: white; }
-        .btn-print.secondary { background: white; color: #1a2c5b; border: 1px solid #d1d8e2; }
+        .btn-print.primary { background: #8A5524; color: white; }
+        .btn-print.secondary { background: white; color: #38393E; border: 1px solid #B47033; }
 
         @page { size: 80mm auto; margin: 2mm; }
         @media print {
@@ -174,8 +188,10 @@
 
 <div class="invoice-wrapper">
     <div class="invoice-header">
-        <div class="company-logo">{{ sale.branch.company.name|slice:":1"|upper }}</div>
-        <div class="company-name">{{ sale.branch.company.name }}</div>
+        <div class="company-logo">
+            <img src="{% static 'img/edny-logo.jpeg' %}" alt="EdnyTatto">
+        </div>
+        <div class="company-name">EdnyTatto</div>
         <div class="company-sub">{{ sale.branch.name }}</div>
         <div class="invoice-badge">TICKET #{{ sale.id }}</div>
     </div>
@@ -248,11 +264,11 @@
         </div>
         <div style="font-size: 9px; color: #8894a6; margin-bottom: 10px; letter-spacing: 3px;">{{ sale.id|stringformat:"012d" }}</div>
         <div class="thank-you">¡Gracias por su compra!</div>
-        <div class="footer-sub">{{ sale.branch.company.name }} — {{ sale.branch.name }}</div>
+        <div class="footer-sub">EdnyTatto — {{ sale.branch.name }}</div>
         {% if sale.branch.company.phone %}
         <div class="footer-sub" style="margin-top: 4px;">Tel: {{ sale.branch.company.phone }}</div>
         {% endif %}
-        <div class="footer-sub" style="margin-top: 8px; font-size: 9px; opacity: 0.7;">Generado por VelosPOS — v1.0</div>
+        <div class="footer-sub" style="margin-top: 8px; font-size: 9px; opacity: 0.7;">Generado por EdnyTatto — v1.0</div>
     </div>
 </div>
 

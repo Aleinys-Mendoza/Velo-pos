@@ -10,7 +10,7 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument('--username', type=str, default=os.environ.get('DJANGO_SUPERUSER_USERNAME', 'admin'))
-        parser.add_argument('--email', type=str, default=os.environ.get('DJANGO_SUPERUSER_EMAIL', 'admin@velospos.com'))
+        parser.add_argument('--email', type=str, default=os.environ.get('DJANGO_SUPERUSER_EMAIL', 'admin@ednytatto.com'))
         parser.add_argument('--password', type=str, default=os.environ.get('DJANGO_SUPERUSER_PASSWORD', 'admin123'))
 
     def handle(self, *args, **options):

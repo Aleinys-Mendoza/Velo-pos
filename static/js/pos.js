@@ -317,7 +317,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Totals: precios con IVA incluido, descuento global en pesos
         const discountAmount = Math.max(0, parseFloat(discountInput.value) || 0);
-        const taxRatePct = Math.max(0, parseFloat(taxRateInput ? taxRateInput.value : 19) || 0);
+        const taxRatePct = Math.max(0, parseFloat(taxRateInput ? taxRateInput.value : 0) || 0);
         const safeDiscount = Math.min(discountAmount, subtotal);
         const netTotal = subtotal - safeDiscount;
         const baseAmount = taxRatePct > 0 ? (netTotal / (1 + (taxRatePct / 100))) : netTotal;

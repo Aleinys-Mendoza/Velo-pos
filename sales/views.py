@@ -116,7 +116,7 @@ def checkout(request):
 
         customer_id = data.get('customer_id')
         global_discount = Decimal(str(data.get('discount', 0) or 0))
-        tax_rate = Decimal(str(data.get('tax_rate', 19) or 0))
+        tax_rate = Decimal(str(data.get('tax_rate', 0) or 0))
         payment_method = data.get('payment_method', 'CASH')
         amount_paid = Decimal(str(data.get('amount_paid', 0) or 0))
         reference = (data.get('reference') or '').strip()

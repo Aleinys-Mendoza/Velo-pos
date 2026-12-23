@@ -1,6 +1,7 @@
 from decimal import Decimal, ROUND_HALF_UP
 import json
 import logging
+import threading
 from django.conf import settings
 from django.core.mail import EmailMessage
 from django.core.validators import validate_email
@@ -285,30 +286,29 @@ def checkout(request):
 
         log_activity(user, f"Registró la venta #{sale.id} por un total de ${sale.total:.0f}", request)
 
-        email_sent = False
-        email_error = None
         if invoice_email:
-            try:
-                html_body = render_to_string('sales/invoice.html', {'sale': sale})
-                mail = EmailMessage(
-                    subject=f'Factura #{sale.id} - EdnyTatto',
-                    body=html_body,
-                    from_email=settings.DEFAULT_FROM_EMAIL,
-                    to=[invoice_email],
-                )
-                mail.content_subtype = 'html'
-                mail.send(fail_silently=False)
-                email_sent = True
-            except Exception as mail_err:
-                email_error = str(mail_err)
-                logger.warning('No se pudo enviar factura de venta #%s a %s: %s', sale.id, invoice_email, mail_err)
+            sale_id = sale.id
+            html_body = render_to_string('sales/invoice.html', {'sale': sale})
+
+            def send_invoice_async():
+                try:
+                    mail = EmailMessage(
+                        subject=f'Factura #{sale_id} - EdnyTatto',
+                        body=html_body,
+                        from_email=settings.DEFAULT_FROM_EMAIL,
+                        to=[invoice_email],
+                    )
+                    mail.content_subtype = 'html'
+                    mail.send(fail_silently=False)
+                except Exception as mail_err:
+                    logger.warning('No se pudo enviar factura de venta #%s a %s: %s', sale_id, invoice_email, mail_err)
+
+            transaction.on_commit(lambda: threading.Thread(target=send_invoice_async, daemon=True).start())
 
         return JsonResponse({
             'success': True,
             'sale_id': sale.id,
             'invoice_email': invoice_email,
-            'email_sent': email_sent,
-            'email_error': email_error,
         })
 
     except ValueError as val_err:

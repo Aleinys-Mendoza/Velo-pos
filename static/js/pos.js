@@ -456,12 +456,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 let toastColor = 'green';
                 let toastTitle = '¡Venta realizada con éxito!';
                 let toastMessage = 'Factura generada y enviada a impresión.';
-                if (data.email_sent) {
-                    toastMessage = 'Factura enviada a impresión y al correo ' + data.invoice_email + '.';
-                } else if (data.invoice_email) {
-                    toastColor = 'yellow';
-                    toastTitle = 'Venta registrada';
-                    toastMessage = 'Factura generada, pero no se pudo enviar el correo a ' + data.invoice_email + '.';
+                if (data.invoice_email) {
+                    toastMessage = 'Factura enviada a impresión; correo en envío a ' + data.invoice_email + '.';
                 }
 
                 iziToast.show({

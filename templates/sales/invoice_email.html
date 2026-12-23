@@ -1,0 +1,97 @@
+{% load money %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Factura #{{ sale.id }} - EdnyTatto</title>
+</head>
+<body style="margin:0; padding:16px; background-color:#f0f4f8; font-family:Arial, Helvetica, sans-serif; color:#38393E;">
+
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width:600px; margin:0 auto; background:#ffffff; border-radius:8px; overflow:hidden; border:1px solid #e6eaf0;">
+    <tr>
+        <td style="background:#38393E; border-top:4px solid #EED94C; padding:20px 24px; text-align:center;">
+            <div style="font-size:20px; font-weight:800; color:#ffffff; letter-spacing:-0.3px;">EdnyTatto</div>
+            <div style="font-size:12px; color:#d9dbe0; margin-top:4px;">{{ sale.branch.name }}</div>
+            <div style="display:inline-block; margin-top:10px; padding:4px 14px; border:1px solid rgba(238,217,76,0.65); border-radius:20px; color:#EED94C; font-size:12px; font-weight:700; letter-spacing:0.5px;">FACTURA #{{ sale.id }}</div>
+        </td>
+    </tr>
+
+    <tr>
+        <td style="padding:24px;">
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-bottom:1px dashed #d1d8e2; padding-bottom:16px; margin-bottom:16px;">
+                <tr>
+                    <td style="padding:4px 0; font-size:11px; color:#8894a6; text-transform:uppercase; letter-spacing:0.6px;">Fecha</td>
+                    <td style="padding:4px 0; font-size:13px; font-weight:600; text-align:right;">{{ sale.created_at|date:"d/m/Y H:i" }}</td>
+                </tr>
+                <tr>
+                    <td style="padding:4px 0; font-size:11px; color:#8894a6; text-transform:uppercase; letter-spacing:0.6px;">Cajero</td>
+                    <td style="padding:4px 0; font-size:13px; font-weight:600; text-align:right;">{{ sale.user.get_full_name|default:sale.user.username }}</td>
+                </tr>
+                <tr>
+                    <td style="padding:4px 0; font-size:11px; color:#8894a6; text-transform:uppercase; letter-spacing:0.6px;">Cliente</td>
+                    <td style="padding:4px 0; font-size:13px; font-weight:600; text-align:right;">{{ sale.customer.name|default:"Consumidor Final" }}</td>
+                </tr>
+                <tr>
+                    <td style="padding:4px 0; font-size:11px; color:#8894a6; text-transform:uppercase; letter-spacing:0.6px;">Sucursal</td>
+                    <td style="padding:4px 0; font-size:13px; font-weight:600; text-align:right;">{{ sale.branch.name }}</td>
+                </tr>
+            </table>
+
+            <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.8px; color:#8894a6; margin-bottom:10px;">Productos</div>
+
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
+                {% for detail in sale.details.all %}
+                <tr>
+                    <td style="padding:9px 0; border-bottom:1px solid #f0f4f8;">
+                        <div style="font-size:13px; font-weight:600; color:#38393E;">{{ detail.product.name }}</div>
+                        <div style="font-size:11px; color:#8894a6; margin-top:2px;">{{ detail.quantity }} × ${{ detail.price|money }}</div>
+                    </td>
+                    <td style="padding:9px 0; border-bottom:1px solid #f0f4f8; font-size:13px; font-weight:700; text-align:right; white-space:nowrap; color:#38393E;">${{ detail.subtotal|money }}</td>
+                </tr>
+                {% endfor %}
+            </table>
+
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background:#f7ede5; border-radius:8px; margin-top:16px; padding:12px;">
+                <tr>
+                    <td style="padding:5px 0; font-size:12px; color:#6b7c93;">Subtotal</td>
+                    <td style="padding:5px 0; font-size:12px; font-weight:600; text-align:right;">${{ sale.subtotal|money }}</td>
+                </tr>
+                {% if sale.discount > 0 %}
+                <tr>
+                    <td style="padding:5px 0; font-size:12px; color:#6b7c93;">Descuento</td>
+                    <td style="padding:5px 0; font-size:12px; font-weight:600; text-align:right; color:#e53935;">-${{ sale.discount|money }}</td>
+                </tr>
+                {% endif %}
+                <tr>
+                    <td style="padding:5px 0; font-size:12px; color:#6b7c93;">IVA ({{ sale.tax_rate|money }}%)</td>
+                    <td style="padding:5px 0; font-size:12px; font-weight:600; text-align:right;">${{ sale.tax_amount|money }}</td>
+                </tr>
+                <tr>
+                    <td style="padding:10px 0 5px; border-top:1px solid #B47033; font-size:13px; font-weight:700;">Total Pagado</td>
+                    <td style="padding:10px 0 5px; border-top:1px solid #B47033; font-size:18px; font-weight:800; text-align:right;">${{ sale.total|money }}</td>
+                </tr>
+            </table>
+
+            <div style="margin-top:16px; text-align:center;">
+                <span style="font-size:11px; color:#8894a6;">Forma de pago: </span>
+                {% for payment in sale.payments.all %}
+                <span style="display:inline-block; background:#f7ede5; color:#8a5524; border-radius:20px; padding:4px 10px; font-size:11px; font-weight:700;">{{ payment.get_payment_method_display }}</span>
+                {% endfor %}
+            </div>
+        </td>
+    </tr>
+
+    <tr>
+        <td style="text-align:center; padding:18px 24px; border-top:1px dashed #d1d8e2;">
+            <div style="font-size:13px; font-weight:700; color:#38393E;">¡Gracias por su compra!</div>
+            <div style="font-size:11px; color:#8894a6; margin-top:4px;">EdnyTatto — {{ sale.branch.name }}</div>
+            {% if sale.branch.company.phone %}
+            <div style="font-size:11px; color:#8894a6; margin-top:4px;">Tel: {{ sale.branch.company.phone }}</div>
+            {% endif %}
+        </td>
+    </tr>
+</table>
+
+</body>
+</html>

@@ -316,7 +316,7 @@ def checkout(request):
 
         if invoice_email:
             sale_id = sale.id
-            html_body = render_to_string('sales/invoice.html', {'sale': sale})
+            html_body = render_to_string('sales/invoice_email.html', {'sale': sale})
 
             def send_invoice_async():
                 subject = f'Factura #{sale_id} - EdnyTatto'

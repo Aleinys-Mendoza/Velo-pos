@@ -324,6 +324,11 @@ def checkout(request):
                     if settings.RESEND_API_KEY:
                         send_invoice_via_resend(invoice_email, subject, html_body)
                     else:
+                        if not settings.EMAIL_HOST:
+                            logger.warning(
+                                'No hay proveedor de correo configurado (RESEND_API_KEY o EMAIL_HOST vacíos): '
+                                'la factura #%s solo se imprimió en logs y NO se envió.', sale_id
+                            )
                         mail = EmailMessage(
                             subject=subject,
                             body=html_body,

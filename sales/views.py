@@ -2,6 +2,8 @@ from decimal import Decimal, ROUND_HALF_UP
 import json
 import logging
 import threading
+import urllib.error
+import urllib.request
 from django.conf import settings
 from django.core.mail import EmailMessage
 from django.core.validators import validate_email
@@ -22,6 +24,31 @@ from sales.models import Customer, Sale, SaleDetail, Payment
 from accounts.utils import log_activity, demo_expiration_required, permission_required
 
 logger = logging.getLogger(__name__)
+
+
+def send_invoice_via_resend(to_email, subject, html_body):
+    payload = {
+        'from': settings.RESEND_FROM_EMAIL,
+        'to': [to_email],
+        'subject': subject,
+        'html': html_body,
+    }
+    request = urllib.request.Request(
+        'https://api.resend.com/emails',
+        data=json.dumps(payload).encode('utf-8'),
+        headers={
+            'Authorization': f'Bearer {settings.RESEND_API_KEY}',
+            'Content-Type': 'application/json',
+            'User-Agent': 'EdnyTatto-POS/1.0',
+        },
+        method='POST',
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=settings.EMAIL_TIMEOUT) as response:
+            response.read()
+    except urllib.error.HTTPError as err:
+        detail = err.read().decode(errors='replace')[:300]
+        raise RuntimeError(f'Resend HTTP {err.code}: {detail}') from err
 
 
 def _money(value):
@@ -291,15 +318,19 @@ def checkout(request):
             html_body = render_to_string('sales/invoice.html', {'sale': sale})
 
             def send_invoice_async():
+                subject = f'Factura #{sale_id} - EdnyTatto'
                 try:
-                    mail = EmailMessage(
-                        subject=f'Factura #{sale_id} - EdnyTatto',
-                        body=html_body,
-                        from_email=settings.DEFAULT_FROM_EMAIL,
-                        to=[invoice_email],
-                    )
-                    mail.content_subtype = 'html'
-                    mail.send(fail_silently=False)
+                    if settings.RESEND_API_KEY:
+                        send_invoice_via_resend(invoice_email, subject, html_body)
+                    else:
+                        mail = EmailMessage(
+                            subject=subject,
+                            body=html_body,
+                            from_email=settings.DEFAULT_FROM_EMAIL,
+                            to=[invoice_email],
+                        )
+                        mail.content_subtype = 'html'
+                        mail.send(fail_silently=False)
                 except Exception as mail_err:
                     logger.warning('No se pudo enviar factura de venta #%s a %s: %s', sale_id, invoice_email, mail_err)
 

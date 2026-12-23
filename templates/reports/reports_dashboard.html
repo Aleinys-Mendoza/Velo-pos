@@ -12,23 +12,22 @@
 <div class="page-header">
     <div>
         <h1 class="page-title">Reportes y Estadísticas Financieras</h1>
-        <p class="page-subtitle">Visualice el rendimiento de ventas, inventario y movimientos de caja.</p>
+        <p class="page-subtitle">Crecimiento de ventas y rendimiento del negocio por año.</p>
     </div>
 </div>
 
-<!-- Filters Bar -->
 <div class="report-filter-bar">
     <form method="get" style="display: flex; gap: 16px; flex-wrap: wrap; width: 100%; align-items: flex-end;">
-        <div style="flex: 1; min-width: 150px;">
-            <label class="form-label">Desde</label>
-            <input type="date" name="start_date" class="form-control" value="{{ start_date|date:'Y-m-d' }}">
-        </div>
-        <div style="flex: 1; min-width: 150px;">
-            <label class="form-label">Hasta</label>
-            <input type="date" name="end_date" class="form-control" value="{{ end_date|date:'Y-m-d' }}">
+        <div style="width: 180px;">
+            <label class="form-label">Año</label>
+            <select name="year" class="form-control">
+                {% for y in year_options %}
+                <option value="{{ y }}" {% if y == selected_year %}selected{% endif %}>{{ y }}</option>
+                {% endfor %}
+            </select>
         </div>
         {% if user.is_superuser or not user.branch %}
-        <div style="width: 200px;">
+        <div style="width: 240px;">
             <label class="form-label">Sucursal</label>
             <select name="branch" class="form-control">
                 <option value="">Todas las Sucursales</option>
@@ -44,40 +43,105 @@
     </form>
 </div>
 
-<!-- Key Financial Indicators -->
 <div class="reports-grid">
-    <!-- Revenue -->
     <div class="card" style="text-align: center;">
-        <span style="font-size: 13px; color: var(--text-muted); display: block; font-weight: 500;">Ingreso Total (Ventas)</span>
-        <span style="font-size: 32px; font-weight: 800; color: var(--color-primary-dark); display: block; margin: 12px 0;">
-            ${{ total_revenue|money }}
-        </span>
-        <span style="font-size: 11px; color: var(--text-muted);">Monto acumulado facturado</span>
+        <span style="font-size: 13px; color: var(--text-muted); display: block; font-weight: 500;">Ventas del Año {{ selected_year }}</span>
+        <span style="font-size: 32px; font-weight: 800; color: var(--brand-copper-dark); display: block; margin: 12px 0;">${{ total_revenue|money }}</span>
+        <span style="font-size: 11px; color: var(--text-muted);">{{ total_sales_count }} venta{{ total_sales_count|pluralize:"s" }} registradas</span>
     </div>
-
-    <!-- Purchase Cost -->
     <div class="card" style="text-align: center;">
-        <span style="font-size: 13px; color: var(--text-muted); display: block; font-weight: 500;">Costo de Mercancía Vendida</span>
-        <span style="font-size: 32px; font-weight: 800; color: var(--color-danger); display: block; margin: 12px 0;">
-            ${{ total_cost|money }}
+        <span style="font-size: 13px; color: var(--text-muted); display: block; font-weight: 500;">Mejor Mes</span>
+        <span style="font-size: 28px; font-weight: 800; color: var(--brand-charcoal); display: block; margin: 12px 0;">
+            {% if best_month %}{{ best_month.month_name }}{% else %}—{% endif %}
         </span>
-        <span style="font-size: 11px; color: var(--text-muted);">Costo de adquisición de productos</span>
+        <span style="font-size: 11px; color: var(--text-muted);">{% if best_month %}${{ best_month.total|money }} en ventas{% else %}Sin ventas en el periodo{% endif %}</span>
     </div>
-
-    <!-- Profit margin -->
     <div class="card" style="text-align: center;">
-        <span style="font-size: 13px; color: var(--text-muted); display: block; font-weight: 500;">Ganancia Bruta Estimada</span>
-        <span style="font-size: 32px; font-weight: 800; color: var(--color-success-dark); display: block; margin: 12px 0;">
-            ${{ total_profit|money }}
+        <span style="font-size: 13px; color: var(--text-muted); display: block; font-weight: 500;">Ticket Promedio</span>
+        <span style="font-size: 32px; font-weight: 800; color: var(--brand-charcoal); display: block; margin: 12px 0;">${{ avg_ticket|money }}</span>
+        <span style="font-size: 11px; color: var(--text-muted);">Promedio por venta en {{ selected_year }}</span>
+    </div>
+    <div class="card" style="text-align: center;">
+        <span style="font-size: 13px; color: var(--text-muted); display: block; font-weight: 500;">Crecimiento Último Mes</span>
+        <span style="font-size: 32px; font-weight: 800; display: block; margin: 12px 0; color: {% if last_growth and last_growth.growth_pct < 0 %}var(--color-danger){% else %}var(--color-success-dark){% endif %};">
+            {% if last_growth and last_growth.growth_pct is not None %}
+                {% if last_growth.growth_pct > 0 %}+{% endif %}{{ last_growth.growth_pct|floatformat:1 }}%
+            {% else %}
+                —
+            {% endif %}
         </span>
-        <span style="font-size: 11px; color: var(--text-muted);">Margen total obtenido</span>
+        <span style="font-size: 11px; color: var(--text-muted);">{% if last_growth %}{{ last_growth.month_name }} vs. mes anterior{% else %}Se compara cuando hay mes anterior{% endif %}</span>
+    </div>
+</div>
+
+<div class="card" style="margin-bottom: 24px;">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; margin-bottom:16px;">
+        <div>
+            <h2 class="card-title" style="margin-bottom:4px;">Crecimiento de Ventas {{ selected_year }}</h2>
+            <p style="font-size:13px; color:var(--text-muted);">Barras: total vendido por mes. Línea: variación % respecto al mes anterior.</p>
+        </div>
+        <div style="display:flex; gap:14px; font-size:12px; color:var(--text-muted); align-items:center;">
+            <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#B47033;margin-right:6px;"></span>Ventas</span>
+            <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#38393E;margin-right:6px;"></span>Crecimiento %</span>
+        </div>
+    </div>
+    <div style="height: 340px; position: relative;">
+        <canvas id="salesGrowthChart"></canvas>
+    </div>
+    {% if total_sales_count == 0 %}
+    <p style="text-align:center; color:var(--text-muted); margin-top:12px; font-size:13px;">No hay ventas registradas en {{ selected_year }} para los filtros seleccionados.</p>
+    {% endif %}
+</div>
+
+<div class="card" style="margin-bottom: 24px;">
+    <h2 class="card-title">Detalle Mensual {{ selected_year }}</h2>
+    <div class="table-container">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Mes</th>
+                    <th style="text-align:right;"># Ventas</th>
+                    <th style="text-align:right;">Total Vendido</th>
+                    <th style="text-align:right;">Ganancia</th>
+                    <th style="text-align:right;">Ticket Prom.</th>
+                    <th style="text-align:right;">Variación</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in monthly_rows %}
+                <tr>
+                    <td><strong>{{ row.month_name }}</strong></td>
+                    <td style="text-align:right;">{{ row.sales_count }}</td>
+                    <td style="text-align:right; font-weight:700; color:var(--brand-copper-dark);">${{ row.total|money }}</td>
+                    <td style="text-align:right; color:{% if row.profit < 0 %}var(--color-danger){% else %}var(--color-success-dark){% endif %};">${{ row.profit|money }}</td>
+                    <td style="text-align:right;">${{ row.avg_ticket|money }}</td>
+                    <td style="text-align:right; font-weight:600; color:{% if row.growth_pct is None %}var(--text-muted){% elif row.growth_pct < 0 %}var(--color-danger){% else %}var(--color-success-dark){% endif %};">
+                        {% if row.growth_pct is None %}
+                            —
+                        {% else %}
+                            {% if row.growth_pct > 0 %}+{% endif %}{{ row.growth_pct|floatformat:1 }}%
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr style="background:var(--brand-copper-soft); font-weight:700;">
+                    <td>Total {{ selected_year }}</td>
+                    <td style="text-align:right;">{{ total_sales_count }}</td>
+                    <td style="text-align:right;">${{ total_revenue|money }}</td>
+                    <td style="text-align:right;">${{ total_profit|money }}</td>
+                    <td style="text-align:right;">${{ avg_ticket|money }}</td>
+                    <td style="text-align:right;">—</td>
+                </tr>
+            </tfoot>
+        </table>
     </div>
 </div>
 
 <div class="form-grid" style="margin-bottom: 24px;">
-    <!-- Sales by Payment Method -->
     <div class="card">
-        <h2 class="card-title">Ventas por Método de Pago</h2>
+        <h2 class="card-title">Ventas por Método de Pago ({{ selected_year }})</h2>
         <div class="table-container">
             <table class="data-table">
                 <thead>
@@ -104,8 +168,7 @@
         </div>
     </div>
 
-    <!-- Out of Stock Products -->
-    <div class="card">
+        <div class="card">
         <h2 class="card-title" style="color: var(--color-danger-dark);">Productos Agotados (Stock Cero)</h2>
         <div class="table-container">
             <table class="data-table">
@@ -137,7 +200,7 @@
 </div>
 
 <div class="card">
-    <h2 class="card-title">Movimientos Recientes de Caja</h2>
+    <h2 class="card-title">Movimientos Recientes de Caja ({{ selected_year }})</h2>
     <div class="table-container">
         <table class="data-table">
             <thead>
@@ -175,4 +238,110 @@
         </table>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>
+<script>
+(function () {
+    const canvas = document.getElementById('salesGrowthChart');
+    if (!canvas || typeof Chart === 'undefined') { return; }
+
+    const data = JSON.parse('{{ chart_payload_json|escapejs }}');
+    const esc = document.createElement('canvas');
+    const ctx = esc.getContext('2d');
+    const gradient = ctx.createLinearGradient(0, 0, 0, 340);
+    gradient.addColorStop(0, 'rgba(180, 112, 51, 0.55)');
+    gradient.addColorStop(1, 'rgba(180, 112, 51, 0.15)');
+
+    const formatMoney = (value) => '$' + Number(value || 0).toLocaleString('es-CO', { maximumFractionDigits: 0 });
+
+    new Chart(canvas.getContext('2d'), {
+        data: {
+            labels: data.labels,
+            datasets: [
+                {
+                    type: 'bar',
+                    label: 'Ventas',
+                    data: data.totals,
+                    backgroundColor: gradient,
+                    borderColor: '#B47033',
+                    borderWidth: 1.5,
+                    borderRadius: 6,
+                    maxBarThickness: 42,
+                    yAxisID: 'y',
+                    order: 2,
+                },
+                {
+                    type: 'line',
+                    label: 'Crecimiento %',
+                    data: data.growth,
+                    borderColor: '#38393E',
+                    backgroundColor: '#38393E',
+                    borderWidth: 2.5,
+                    pointRadius: 4,
+                    pointHoverRadius: 6,
+                    tension: 0.3,
+                    spanGaps: false,
+                    yAxisID: 'y1',
+                    order: 1,
+                },
+            ],
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: function (ctx) {
+                            if (ctx.dataset.type === 'bar') {
+                                const idx = ctx.dataIndex;
+                                const prev = idx > 0 ? data.totals[idx - 1] : null;
+                                const lines = ['Ventas: ' + formatMoney(ctx.parsed.y)];
+                                if (prev) {
+                                    const delta = ctx.parsed.y - prev;
+                                    const pct = (delta / prev) * 100;
+                                    lines.push('Mes anterior: ' + formatMoney(prev));
+                                    lines.push('Variación: ' + (delta >= 0 ? '+' : '') + formatMoney(delta) + ' (' + (pct >= 0 ? '+' : '') + pct.toFixed(1) + '%)');
+                                }
+                                return lines;
+                            }
+                            if (ctx.parsed.y === null) { return 'Crecimiento: N/A'; }
+                            return 'Crecimiento: ' + (ctx.parsed.y > 0 ? '+' : '') + ctx.parsed.y.toFixed(1) + '%';
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    type: 'linear',
+                    position: 'left',
+                    beginAtZero: true,
+                    grid: { color: 'rgba(56, 57, 62, 0.08)' },
+                    ticks: {
+                        color: '#64748b',
+                        callback: (v) => formatMoney(v),
+                    },
+                },
+                y1: {
+                    type: 'linear',
+                    position: 'right',
+                    grid: { drawOnChartArea: false },
+                    ticks: {
+                        color: '#38393E',
+                        callback: (v) => v + '%',
+                    },
+                },
+                x: {
+                    grid: { display: false },
+                    ticks: { color: '#64748b' },
+                },
+            },
+        },
+    });
+})();
+</script>
 {% endblock %}

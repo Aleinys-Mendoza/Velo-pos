@@ -54,10 +54,6 @@ def reports_dashboard(request):
     total_revenue = sales_query.aggregate(total_sum=Sum('total'))['total_sum'] or Decimal('0')
     total_base_val = sales_query.aggregate(total_sum=Sum('subtotal'))['total_sum'] or Decimal('0')
     details_query = SaleDetail.objects.filter(sale__in=sales_query)
-    total_cost = Decimal('0')
-    for d in details_query:
-        total_cost += Decimal(d.quantity) * Decimal(d.cost)
-    total_profit = Decimal(total_base_val) - total_cost
 
     payment_methods_query = Payment.objects.filter(sale__in=sales_query).values('payment_method').annotate(
         count=Count('id'),
@@ -101,6 +97,8 @@ def reports_dashboard(request):
         )
     )
     cost_by_month = {row['month'].month: (row['cost_total'] or Decimal('0')) for row in monthly_cost_rows if row.get('month')}
+    total_cost = sum(cost_by_month.values(), Decimal('0'))
+    total_profit = Decimal(total_base_val) - total_cost
 
     month_names = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
     monthly_rows = []

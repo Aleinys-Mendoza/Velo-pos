@@ -37,6 +37,7 @@ class Sale(models.Model):
     tax_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0.00, verbose_name="Impuesto")
     total = models.DecimalField(max_digits=12, decimal_places=2, default=0.00, verbose_name="Total")
     payment_status = models.CharField(max_length=20, choices=PAYMENT_STATUS_CHOICES, default='PAID', verbose_name="Estado de Pago")
+    invoice_email = models.EmailField(blank=True, verbose_name="Correo de Factura")
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Fecha")
 
     class Meta:

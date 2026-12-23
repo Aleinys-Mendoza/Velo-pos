@@ -1,5 +1,10 @@
 from decimal import Decimal, ROUND_HALF_UP
 import json
+import logging
+from django.conf import settings
+from django.core.mail import EmailMessage
+from django.core.validators import validate_email
+from django.template.loader import render_to_string
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
@@ -14,6 +19,8 @@ from inventory.models import Product, Category, InventoryStock, StockMovement
 from cash.models import CashSession
 from sales.models import Customer, Sale, SaleDetail, Payment
 from accounts.utils import log_activity, demo_expiration_required, permission_required
+
+logger = logging.getLogger(__name__)
 
 
 def _money(value):
@@ -120,6 +127,7 @@ def checkout(request):
         payment_method = data.get('payment_method', 'CASH')
         amount_paid = Decimal(str(data.get('amount_paid', 0) or 0))
         reference = (data.get('reference') or '').strip()
+        invoice_email = (data.get('invoice_email') or '').strip()
         items = data.get('items', [])
 
         if not items:
@@ -136,6 +144,14 @@ def checkout(request):
             customer = Customer.objects.filter(id=customer_id, company=branch.company, is_active=True).first()
             if not customer:
                 return JsonResponse({'success': False, 'error': 'Cliente inválido.'}, status=400)
+
+        if not invoice_email and customer and customer.email:
+            invoice_email = customer.email.strip()
+        if invoice_email:
+            try:
+                validate_email(invoice_email)
+            except Exception:
+                return JsonResponse({'success': False, 'error': 'El correo electrónico para la factura no es válido.'}, status=400)
 
         # Agrupar items por producto y validar
         qty_by_product = {}
@@ -220,7 +236,8 @@ def checkout(request):
             tax_rate=tax_rate,
             tax_amount=tax_amount,
             total=total,
-            payment_status='PAID'
+            payment_status='PAID',
+            invoice_email=invoice_email
         )
 
         Payment.objects.create(
@@ -268,7 +285,31 @@ def checkout(request):
 
         log_activity(user, f"Registró la venta #{sale.id} por un total de ${sale.total:.0f}", request)
 
-        return JsonResponse({'success': True, 'sale_id': sale.id})
+        email_sent = False
+        email_error = None
+        if invoice_email:
+            try:
+                html_body = render_to_string('sales/invoice.html', {'sale': sale})
+                mail = EmailMessage(
+                    subject=f'Factura #{sale.id} - EdnyTatto',
+                    body=html_body,
+                    from_email=settings.DEFAULT_FROM_EMAIL,
+                    to=[invoice_email],
+                )
+                mail.content_subtype = 'html'
+                mail.send(fail_silently=False)
+                email_sent = True
+            except Exception as mail_err:
+                email_error = str(mail_err)
+                logger.warning('No se pudo enviar factura de venta #%s a %s: %s', sale.id, invoice_email, mail_err)
+
+        return JsonResponse({
+            'success': True,
+            'sale_id': sale.id,
+            'invoice_email': invoice_email,
+            'email_sent': email_sent,
+            'email_error': email_error,
+        })
 
     except ValueError as val_err:
         transaction.set_rollback(True)

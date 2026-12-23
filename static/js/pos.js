@@ -32,6 +32,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const payMethodSelect = document.getElementById('payMethod');
     const amountPaidInput = document.getElementById('amountPaid');
     const refNumInput = document.getElementById('referenceNumber');
+    const invoiceEmailInput = document.getElementById('invoiceEmail');
     const changeEl = document.getElementById('payChange');
     const submitSaleBtn = document.getElementById('submitSaleBtn');
 
@@ -44,6 +45,20 @@ document.addEventListener('DOMContentLoaded', () => {
             console.error("Error parsing product JSON data", e);
         }
     }
+
+    function syncInvoiceEmailFromCustomer(force) {
+        if (!customerSelect || !invoiceEmailInput) return;
+        const option = customerSelect.selectedOptions[0];
+        const email = option ? (option.dataset.email || '') : '';
+        if (force || !invoiceEmailInput.value.trim()) {
+            invoiceEmailInput.value = email;
+        }
+    }
+
+    if (customerSelect) {
+        customerSelect.addEventListener('change', () => syncInvoiceEmailFromCustomer(true));
+    }
+    syncInvoiceEmailFromCustomer(true);
 
     // Initialize POS
     renderProducts();
@@ -340,6 +355,7 @@ document.addEventListener('DOMContentLoaded', () => {
     checkoutBtn.addEventListener('click', () => {
         const grandTotalVal = parseFloat(checkoutBtn.dataset.total);
         payTotalEl.textContent = formatCOP(grandTotalVal);
+        syncInvoiceEmailFromCustomer(false);
         amountPaidInput.value = grandTotalVal.toFixed(0);
         amountPaidInput.focus();
         updateChange();
@@ -389,6 +405,7 @@ document.addEventListener('DOMContentLoaded', () => {
             payment_method: payMethodSelect.value,
             amount_paid: parseFloat(amountPaidInput.value),
             reference: refNumInput.value,
+            invoice_email: invoiceEmailInput ? invoiceEmailInput.value.trim() : '',
             items: cart.map(item => ({
                 id: item.id,
                 qty: item.qty,
@@ -436,14 +453,24 @@ document.addEventListener('DOMContentLoaded', () => {
                 updateCartUI();
                 window.ModalUtil.close('paymentModal');
 
-                // Aviso de éxito (la factura ya se envió a imprimir)
+                let toastColor = 'green';
+                let toastTitle = '¡Venta realizada con éxito!';
+                let toastMessage = 'Factura generada y enviada a impresión.';
+                if (data.email_sent) {
+                    toastMessage = 'Factura enviada a impresión y al correo ' + data.invoice_email + '.';
+                } else if (data.invoice_email) {
+                    toastColor = 'yellow';
+                    toastTitle = 'Venta registrada';
+                    toastMessage = 'Factura generada, pero no se pudo enviar el correo a ' + data.invoice_email + '.';
+                }
+
                 iziToast.show({
-                    title: '¡Venta realizada con éxito!',
-                    message: 'Factura generada y enviada a impresión.',
+                    title: toastTitle,
+                    message: toastMessage,
                     messageColor: '#ffffff',
                     position: 'topRight',
                     timeout: 5000,
-                    color: 'green',
+                    color: toastColor,
                     iconUrl: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ffffff'><path d='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z'/></svg>",
                     closeOnClick: true,
                     pauseOnHover: true,

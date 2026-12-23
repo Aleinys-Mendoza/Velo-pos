@@ -71,7 +71,7 @@
                 <select id="posCustomer" class="form-control">
                     <option value="" selected>Sin Cliente (Mostrador)</option>
                     {% for customer in customers %}
-                        <option value="{{ customer.id }}">{{ customer.name }}</option>
+                        <option value="{{ customer.id }}" data-email="{{ customer.email }}">{{ customer.name }}</option>
                     {% endfor %}
                 </select>
             </div>
@@ -156,6 +156,12 @@
             <div class="form-group">
                 <label for="referenceNumber" class="form-label">Número de Referencia (Opcional)</label>
                 <input type="text" id="referenceNumber" class="form-control" placeholder="Transacción / Cód. Tarjeta">
+            </div>
+
+            <!-- Invoice email -->
+            <div class="form-group">
+                <label for="invoiceEmail" class="form-label">Correo para enviar la factura (Opcional)</label>
+                <input type="email" id="invoiceEmail" class="form-control" placeholder="cliente@correo.com">
             </div>
 
             <!-- Change calculated -->

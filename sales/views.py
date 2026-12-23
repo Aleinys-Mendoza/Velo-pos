@@ -45,7 +45,8 @@ def send_invoice_via_resend(to_email, subject, html_body):
     )
     try:
         with urllib.request.urlopen(request, timeout=settings.EMAIL_TIMEOUT) as response:
-            response.read()
+            result = response.read().decode(errors='replace')
+        logger.info('Factura enviada por Resend a %s: %s', to_email, result[:200])
     except urllib.error.HTTPError as err:
         detail = err.read().decode(errors='replace')[:300]
         raise RuntimeError(f'Resend HTTP {err.code}: {detail}') from err

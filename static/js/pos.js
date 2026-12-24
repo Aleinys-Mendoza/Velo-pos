@@ -6,6 +6,28 @@ document.addEventListener('DOMContentLoaded', () => {
     const posContainer = document.querySelector('.pos-layout');
     if (!posContainer) return;
 
+    const CART_KEY = 'ednytatto_pos_cart';
+
+    function loadCart() {
+        try {
+            const raw = sessionStorage.getItem(CART_KEY);
+            if (!raw) return [];
+            const parsed = JSON.parse(raw);
+            if (!Array.isArray(parsed)) return [];
+            return parsed.filter(item => item && item.id && item.qty > 0);
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function saveCart() {
+        try {
+            sessionStorage.setItem(CART_KEY, JSON.stringify(cart));
+        } catch (e) {
+            console.error('No se pudo guardar el carrito', e);
+        }
+    }
+
     // State Variables
     let products = [];
     let cart = [];
@@ -61,8 +83,19 @@ document.addEventListener('DOMContentLoaded', () => {
     syncInvoiceEmailFromCustomer(true);
 
     // Initialize POS
+    cart = loadCart();
     renderProducts();
     updateCartUI();
+
+    const pendingScan = sessionStorage.getItem('ednytatto_pending_scan');
+    if (pendingScan) {
+        sessionStorage.removeItem('ednytatto_pending_scan');
+        const match = products.find(p =>
+            (p.code && p.code.toLowerCase() === pendingScan.toLowerCase()) ||
+            (p.barcode && p.barcode.toLowerCase() === pendingScan.toLowerCase())
+        );
+        if (match) addToCart(match);
+    }
 
     // Event Listeners: Category Filtering
     categoryTabs.forEach(tab => {
@@ -113,38 +146,30 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    let scanBuffer = '';
-    let scanLastAt = 0;
-
-    document.addEventListener('keydown', (e) => {
-        if (e.target === searchInput) return;
-        const now = Date.now();
-        if (e.key === 'Enter') {
-            const q = scanBuffer.trim().toLowerCase();
-            scanBuffer = '';
-            if (q.length >= 4 && now - scanLastAt < 120) {
-                const match = products.find(p =>
-                    (p.code && p.code.toLowerCase() === q) ||
-                    (p.barcode && p.barcode.toLowerCase() === q)
-                );
-                if (match) {
-                    e.preventDefault();
-                    addToCart(match);
-                    searchInput.focus();
-                }
-            }
-            return;
+    window.POSAddByBarcode = function (code) {
+        const q = (code || '').trim().toLowerCase();
+        if (!q) return;
+        const match = products.find(p =>
+            (p.code && p.code.toLowerCase() === q) ||
+            (p.barcode && p.barcode.toLowerCase() === q)
+        );
+        if (match) {
+            addToCart(match);
+            if (searchInput) searchInput.focus();
+        } else {
+            iziToast.warning({
+                message: 'Código no encontrado: ' + code,
+                messageColor: '#ffffff',
+                position: 'topRight',
+                timeout: 4000,
+                closeOnClick: true,
+                pauseOnHover: true,
+                progressBar: true,
+                transitionIn: 'fadeInUp',
+                transitionOut: 'fadeOut'
+            });
         }
-        if (e.key.length === 1) {
-            if (now - scanLastAt > 80) scanBuffer = '';
-            scanBuffer += e.key;
-            scanLastAt = now;
-            const tag = e.target ? e.target.tagName : '';
-            if (scanBuffer.length >= 4 && (tag === 'INPUT' || tag === 'TEXTAREA')) {
-                e.preventDefault();
-            }
-        }
-    });
+    };
 
     // Event Listeners: Discount Adjustment
     if (discountInput) {
@@ -312,6 +337,8 @@ document.addEventListener('DOMContentLoaded', () => {
         cartList.innerHTML = '';
         let totalItems = 0;
         let subtotal = 0;
+
+        saveCart();
 
         if (cart.length === 0) {
             cartList.innerHTML = `<div style="text-align: center; padding: 40px 0; color: var(--text-muted); font-size: 13px;">El carrito está vacío. Agrega productos de la izquierda.</div>`;
@@ -484,6 +511,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 // Clear cart
                 cart = [];
                 updateCartUI();
+                sessionStorage.removeItem('ednytatto_pending_scan');
                 window.ModalUtil.close('paymentModal');
 
                 let toastColor = 'green';

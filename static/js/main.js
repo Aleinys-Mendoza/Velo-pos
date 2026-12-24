@@ -43,3 +43,39 @@ const ModalUtil = {
 
 // Global exports
 window.ModalUtil = ModalUtil;
+
+(function () {
+    let scanBuffer = '';
+    let scanLastAt = 0;
+
+    document.addEventListener('keydown', (e) => {
+        const searchInput = document.getElementById('posSearch');
+        if (e.target === searchInput) return;
+        const now = Date.now();
+
+        if (e.key === 'Enter') {
+            const code = scanBuffer.trim();
+            scanBuffer = '';
+            if (code.length >= 4 && now - scanLastAt < 120) {
+                if (typeof window.POSAddByBarcode === 'function') {
+                    e.preventDefault();
+                    window.POSAddByBarcode(code);
+                } else {
+                    sessionStorage.setItem('ednytatto_pending_scan', code);
+                    window.location.href = '/sales/pos/';
+                }
+            }
+            return;
+        }
+
+        if (e.key.length === 1) {
+            if (now - scanLastAt > 80) scanBuffer = '';
+            scanBuffer += e.key;
+            scanLastAt = now;
+            const tag = e.target ? e.target.tagName : '';
+            if (scanBuffer.length >= 4 && (tag === 'INPUT' || tag === 'TEXTAREA')) {
+                e.preventDefault();
+            }
+        }
+    });
+})();

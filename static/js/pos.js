@@ -113,6 +113,39 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    let scanBuffer = '';
+    let scanLastAt = 0;
+
+    document.addEventListener('keydown', (e) => {
+        if (e.target === searchInput) return;
+        const now = Date.now();
+        if (e.key === 'Enter') {
+            const q = scanBuffer.trim().toLowerCase();
+            scanBuffer = '';
+            if (q.length >= 4 && now - scanLastAt < 120) {
+                const match = products.find(p =>
+                    (p.code && p.code.toLowerCase() === q) ||
+                    (p.barcode && p.barcode.toLowerCase() === q)
+                );
+                if (match) {
+                    e.preventDefault();
+                    addToCart(match);
+                    searchInput.focus();
+                }
+            }
+            return;
+        }
+        if (e.key.length === 1) {
+            if (now - scanLastAt > 80) scanBuffer = '';
+            scanBuffer += e.key;
+            scanLastAt = now;
+            const tag = e.target ? e.target.tagName : '';
+            if (scanBuffer.length >= 4 && (tag === 'INPUT' || tag === 'TEXTAREA')) {
+                e.preventDefault();
+            }
+        }
+    });
+
     // Event Listeners: Discount Adjustment
     if (discountInput) {
         discountInput.addEventListener('input', () => {
